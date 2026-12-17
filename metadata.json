@@ -1,0 +1,8 @@
+{
+  "name": "Remix Rawaj Dart",
+  "description": "تطبيق تعليمي تفاعلي لتعلم لغة Dart عبر ثلاثة مستويات متدرجة ومشاريع عملية ولوحة إدارة مستقلة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

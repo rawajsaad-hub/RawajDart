@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator record for the independent Rawaj Dart admin dashboard.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the administrator" },
+        "email": { "type": "string", "description": "Verified administrator email" },
+        "role": { "type": "string", "enum": ["super_admin", "moderator"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "email", "role", "createdAt"]
+    },
+    "DiplomaStudent": {
+      "title": "DiplomaStudent",
+      "description": "Student diploma enrollment with contact details, hashed diploma credentials, approval status, and learning progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "fullNameEn": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "whatsapp": { "type": "string" },
+        "telegram": { "type": "string" },
+        "specialization": { "type": "string" },
+        "specializationCode": { "type": "string" },
+        "username": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "passwordSalt": { "type": "string" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "duplicate"] },
+        "duplicateReason": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "completedLessons": { "type": "array" },
+        "completedProjects": { "type": "array" },
+        "passedLevelQuizzes": { "type": "array" },
+        "completedChallenges": { "type": "array" },
+        "streakDays": { "type": "integer" },
+        "lastActivityEpochDay": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "fullName", "email", "whatsapp", "telegram",
+        "username", "passwordHash", "passwordSalt", "approvalStatus",
+        "completedLessons", "completedProjects", "createdAt", "updatedAt"
+      ]
+    },
+    "StudentProject": {
+      "title": "StudentProject",
+      "description": "Student practical end-of-level or diploma capstone Dart project saved and showcased in the projects board.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "levelId": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "capstone", "practice"] },
+        "projectType": { "type": "string", "enum": ["level_project", "capstone", "custom"] },
+        "codeSnippet": { "type": "string" },
+        "repoUrl": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["private", "public"] },
+        "reviewStatus": { "type": "string", "enum": ["submitted", "featured", "needs_revision"] },
+        "adminFeedback": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "authorUsername", "title", "description", "levelId",
+        "projectType", "codeSnippet", "visibility", "reviewStatus",
+        "likesCount", "createdAt", "updatedAt"
+      ]
+    },
+    "AcademyAnnouncement": {
+      "title": "AcademyAnnouncement",
+      "description": "Admin-managed academy announcement displayed in the home screen slider.",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string" },
+        "tag": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "ctaLabel": { "type": "string" },
+        "actionType": {
+          "type": "string",
+          "enum": ["none", "open_beginner", "open_intermediate", "open_advanced", "open_diploma", "open_projects"]
+        },
+        "active": { "type": "boolean" },
+        "priority": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "createdBy", "tag", "title", "subtitle", "ctaLabel",
+        "actionType", "active", "priority", "createdAt", "updatedAt"
+      ]
+    },
+    "ProjectLike": {
+      "title": "ProjectLike",
+      "description": "One-per-user like marker document stored under student_projects/{projectId}/likes/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "ProjectComment": {
+      "title": "ProjectComment",
+      "description": "Community feedback comment on a student project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "projectOwnerUid": { "type": "string" },
+        "projectVisibility": { "type": "string", "enum": ["private", "public"] },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "projectOwnerUid", "projectVisibility", "authorUid", "authorName", "text", "createdAt"]
+    },
+    "CurriculumLesson": {
+      "title": "CurriculumLesson",
+      "description": "Admin-managed Dart curriculum lesson (either overriding a built-in lesson by ID or adding a new custom lesson).",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string" },
+        "levelId": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "orderInLevel": { "type": "integer" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "coreConcept": { "type": "string" },
+        "deepDiveSections": { "type": "array" },
+        "codeExample": { "type": "string" },
+        "expectedOutput": { "type": "string" },
+        "quizQuestion": { "type": "string" },
+        "quizOptions": { "type": "array" },
+        "quizCorrectIndex": { "type": "integer" },
+        "quizExplanationAr": { "type": "string" },
+        "videoUrl": { "type": "string", "description": "Optional YouTube video lesson URL" },
+        "sourceType": { "type": "string", "enum": ["builtin_override", "custom"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "createdBy", "levelId", "orderInLevel", "title", "subtitle", "durationMinutes",
+        "coreConcept", "deepDiveSections", "codeExample", "expectedOutput",
+        "quizQuestion", "quizOptions", "quizCorrectIndex", "quizExplanationAr",
+        "sourceType", "active", "createdAt", "updatedAt"
+      ]
+    },
+    "StudentCodeSubmission": {
+      "title": "StudentCodeSubmission",
+      "description": "Auto-saved and verified Dart coding solutions per student across lessons, daily challenges, and level assessments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "entryId": { "type": "string" },
+        "category": { "type": "string", "enum": ["lesson", "challenge", "quiz", "project", "sandbox"] },
+        "targetId": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "code": { "type": "string" },
+        "passed": { "type": "boolean" },
+        "lastOutput": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "entryId", "category", "targetId", "titleAr",
+        "code", "passed", "lastOutput", "createdAt", "updatedAt"
+      ]
+    },
+    "DailyChallengeItem": {
+      "title": "DailyChallengeItem",
+      "description": "Admin-managed Dart daily coding challenge (built-in override or custom challenge).",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "levelId": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "difficultyAr": { "type": "string", "enum": ["سهل", "متوسط", "متقدم"] },
+        "xpReward": { "type": "integer" },
+        "promptAr": { "type": "string" },
+        "codeSnippet": { "type": "string" },
+        "hintAr": { "type": "string" },
+        "explanationAr": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["builtin_override", "custom"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "createdBy", "titleAr", "levelId", "difficultyAr", "xpReward",
+        "promptAr", "codeSnippet", "hintAr", "explanationAr",
+        "sourceType", "active", "createdAt", "updatedAt"
+      ]
+    },
+    "LevelQuizQuestion": {
+      "title": "LevelQuizQuestion",
+      "description": "Admin-managed Dart coding task for a level assessment quiz (built-in override or custom task).",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string" },
+        "levelId": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "orderInLevel": { "type": "integer" },
+        "questionAr": { "type": "string" },
+        "codeSnippet": { "type": "string" },
+        "explanationAr": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["builtin_override", "custom"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "createdBy", "levelId", "orderInLevel", "questionAr", "codeSnippet",
+        "explanationAr", "sourceType", "active", "createdAt", "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public-safe student progress snapshot for the diploma leaderboard and peer motivation cheers (zero PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "rankTitleAr": { "type": "string" },
+        "totalXp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "unlockedBadgesCount": { "type": "integer" },
+        "completedLessonsCount": { "type": "integer" },
+        "completedChallengesCount": { "type": "integer" },
+        "completedProjectsCount": { "type": "integer" },
+        "approvedStudent": { "type": "boolean" },
+        "cheersCount": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "rankTitleAr", "totalXp", "streakDays",
+        "unlockedBadgesCount", "completedLessonsCount", "completedChallengesCount",
+        "completedProjectsCount", "approvedStudent", "cheersCount", "visible",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LeaderboardCheer": {
+      "title": "LeaderboardCheer",
+      "description": "One-per-user peer motivation cheer marker stored under leaderboard_entries/{entryUserId}/cheers/{cheerUserId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "RegistrationKey": {
+      "title": "RegistrationKey",
+      "description": "Zero-PII SHA-256 uniqueness fingerprint claimed atomically per accepted registration to detect duplicate names, WhatsApp numbers, or emails.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "keyType": { "type": "string", "enum": ["email", "phone", "namear", "nameen"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "keyType", "createdAt"]
+    },
+    "RegistrationCounter": {
+      "title": "RegistrationCounter",
+      "description": "Atomic annual sequential counter for generating guaranteed unique student usernames (e.g., CS-2026-1001).",
+      "type": "object",
+      "properties": {
+        "year": { "type": "integer" },
+        "nextSequence": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["year", "nextSequence", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator lookup documents."
+    },
+    "/diploma_students/{userId}": {
+      "schema": { "$ref": "#/entities/DiplomaStudent" },
+      "description": "Diploma registration records, approval status, and cloud curriculum progress scoped per user."
+    },
+    "/student_projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudentProject" },
+      "description": "Student project submissions and public showcase board."
+    },
+    "/student_projects/{projectId}/likes/{likeUserId}": {
+      "schema": { "$ref": "#/entities/ProjectLike" },
+      "description": "Atomic per-user project likes."
+    },
+    "/student_projects/{projectId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ProjectComment" },
+      "description": "Student and admin comments on shared projects."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/AcademyAnnouncement" },
+      "description": "Admin-managed announcements and diploma schedules shown in the home slider."
+    },
+    "/curriculum_lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/CurriculumLesson" },
+      "description": "Admin-added lessons and admin overrides for built-in Dart curriculum lessons."
+    },
+    "/daily_challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/DailyChallengeItem" },
+      "description": "Admin-added daily Dart coding challenges and overrides for built-in challenges."
+    },
+    "/level_quiz_questions/{questionId}": {
+      "schema": { "$ref": "#/entities/LevelQuizQuestion" },
+      "description": "Admin-added level quiz coding tasks and overrides for built-in level quiz tasks."
+    },
+    "/diploma_students/{userId}/code_submissions/{entryId}": {
+      "schema": { "$ref": "#/entities/StudentCodeSubmission" },
+      "description": "Per-student saved Dart code drafts and passed solutions."
+    },
+    "/leaderboard_entries/{entryUserId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public-safe student XP, streak, badges, and peer cheer counters for the diploma leaderboard."
+    },
+    "/leaderboard_entries/{entryUserId}/cheers/{cheerUserId}": {
+      "schema": { "$ref": "#/entities/LeaderboardCheer" },
+      "description": "Atomic peer motivation cheers per classmate."
+    },
+    "/registration_keys/{keyId}": {
+      "schema": { "$ref": "#/entities/RegistrationKey" },
+      "description": "Zero-PII hashed uniqueness keys for atomic duplicate detection across diploma registrations."
+    },
+    "/registration_counters/{counterId}": {
+      "schema": { "$ref": "#/entities/RegistrationCounter" },
+      "description": "Annual atomic counters for sequential unique username generation."
+    }
+  }
+}

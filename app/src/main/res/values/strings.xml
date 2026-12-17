@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Rawaj Dart</string>
+    <string name="admin_app_name">إدارة Rawaj Dart</string>
+    <string name="nav_academy">الأكاديمية</string>
+    <string name="nav_projects">المشاريع</string>
+    <string name="nav_diploma">الدبلوم</string>
+    <string name="guest_mode_label">تصفح كزائر</string>
+    <string name="admin_portal_title">لوحة الإدارة المستقلة</string>
+    <string name="notification_channel_streak_name">تذكيرات التحدي اليومي والسلسلة</string>
+    <string name="notification_channel_streak_desc">تنبيهات يومية لإتمام تحدي Dart والحفاظ على سلسلة التعلم (Streak) قبل نهاية اليوم.</string>
+    <string name="ai_challenges_title">مولّد التحديات الذكية AI</string>
+    <string name="reminder_settings_title">التنبيهات اليومية وحماية السلسلة</string>
+</resources>
