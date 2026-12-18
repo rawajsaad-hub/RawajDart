@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.R
 import com.example.data.curriculum.DeepDiveSection
 import com.example.data.model.AcademyAnnouncement
+import com.example.data.model.AcademyWorkshop
 import com.example.data.model.AnnouncementActionType
 import com.example.data.model.ApprovalStatus
 import com.example.data.model.CloudDailyChallenge
@@ -13,6 +14,11 @@ import com.example.data.model.DiplomaStudent
 import com.example.data.model.ProjectReviewStatus
 import com.example.data.model.StudentCodeSubmission
 import com.example.data.model.StudentProject
+import com.example.data.model.SupportTicket
+import com.example.data.model.SupportTicketStatus
+import com.example.data.model.WorkshopRegistration
+import com.example.data.model.WorkshopStatus
+import com.example.data.model.WorkshopTrack
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -856,5 +862,246 @@ class AdminRepository(
             handleFirestoreError(e, OperationType.DELETE, docPath)
             Result.failure(e)
         }
+    }
+
+    fun observeAllSupportTickets(adminUid: String): Flow<List<SupportTicket>> = flow {
+        require(adminUid.isNotBlank()) { "Admin UID required" }
+        val path = "support_tickets"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(SupportTicket::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedWith(
+                            compareBy<SupportTicket> { it.statusEnum != SupportTicketStatus.OPEN }
+                                .thenByDescending { it.updatedAt?.seconds ?: it.createdAt?.seconds ?: 0L }
+                        )
+                }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    val toLog = fsError ?: (error as? Exception)
+                    if (toLog != null && auth.currentUser?.uid == adminUid) {
+                        handleFirestoreError(toLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun replyToSupportTicket(
+        ticketId: String,
+        replyText: String,
+        status: SupportTicketStatus
+    ): Result<Unit> {
+        var docPath = "support_tickets/$ticketId"
+        return try {
+            val uid = auth.currentUser?.uid ?: error("يجب تسجيل الدخول كإدارة أولاً")
+            check(uid.isNotBlank())
+            require(ticketId.isNotBlank()) { "معرف التذكرة غير صالح" }
+            val cleanReply = replyText.trim()
+            require(cleanReply.length in 3..1500) { "نص الرد يجب أن يكون بين 3 و1500 حرف" }
+
+            val docRef = db.collection("support_tickets").document(ticketId)
+            docPath = docRef.path
+            docRef.update(
+                mapOf(
+                    "status" to status.raw,
+                    "adminReply" to cleanReply,
+                    "repliedBy" to uid,
+                    "repliedAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteSupportTicket(ticketId: String): Result<Unit> {
+        var docPath = "support_tickets/$ticketId"
+        return try {
+            val uid = auth.currentUser?.uid ?: error("يجب تسجيل الدخول كإدارة أولاً")
+            check(uid.isNotBlank())
+            require(ticketId.isNotBlank()) { "معرف التذكرة غير صالح" }
+            val docRef = db.collection("support_tickets").document(ticketId)
+            docPath = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeAllWorkshops(adminUid: String): Flow<List<AcademyWorkshop>> = flow {
+        require(adminUid.isNotBlank()) { "Admin UID required" }
+        val path = "academy_workshops"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(AcademyWorkshop::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedWith(
+                            compareBy<AcademyWorkshop> {
+                                when (it.statusEnum) {
+                                    WorkshopStatus.LIVE -> 0
+                                    WorkshopStatus.UPCOMING -> 1
+                                    WorkshopStatus.COMPLETED -> 2
+                                }
+                            }.thenByDescending { it.updatedAt?.seconds ?: it.createdAt?.seconds ?: 0L }
+                        )
+                }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    val toLog = fsError ?: (error as? Exception)
+                    if (toLog != null && auth.currentUser?.uid == adminUid) {
+                        handleFirestoreError(toLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun upsertWorkshop(
+        workshopId: String?,
+        title: String,
+        description: String,
+        instructorName: String,
+        track: WorkshopTrack,
+        scheduleLabel: String,
+        durationMinutes: Int,
+        maxSeats: Int,
+        meetingUrl: String,
+        status: WorkshopStatus,
+        active: Boolean
+    ): Result<Unit> {
+        var docPath = "academy_workshops"
+        var op = OperationType.CREATE
+        return try {
+            val uid = auth.currentUser?.uid ?: error("يجب تسجيل الدخول كإدارة أولاً")
+            check(uid.isNotBlank())
+
+            val cleanTitle = title.trim()
+            val cleanDesc = description.trim()
+            val cleanInstructor = instructorName.trim()
+            val cleanSchedule = scheduleLabel.trim()
+            val cleanUrl = meetingUrl.trim()
+
+            require(cleanTitle.length in 4..120) { "عنوان الورشة يجب أن يكون بين 4 و120 حرفاً" }
+            require(cleanDesc.length in 10..1000) { "وصف الورشة يجب أن يكون بين 10 و1000 حرف" }
+            require(cleanInstructor.length in 2..80) { "اسم المدرب يجب أن يكون بين حرفين و80 حرفاً" }
+            require(cleanSchedule.length in 3..80) { "موعد الورشة يجب أن يكون بين 3 و80 حرفاً" }
+            require(durationMinutes in 15..300) { "المدة يجب أن تكون بين 15 و300 دقيقة" }
+            require(maxSeats in 5..500) { "عدد المقاعد يجب أن يكون بين 5 و500 مقعد" }
+            require(cleanUrl.length <= 300) { "رابط الجلسة طويل جداً" }
+            require(cleanUrl.isEmpty() || cleanUrl.startsWith("https://")) {
+                "رابط الجلسة يجب أن يبدأ بـ https:// أو يُترك فارغاً"
+            }
+
+            if (workshopId.isNullOrBlank()) {
+                op = OperationType.CREATE
+                val docRef = db.collection("academy_workshops").document()
+                docPath = docRef.path
+                docRef.set(
+                    mapOf(
+                        "createdBy" to uid,
+                        "title" to cleanTitle,
+                        "description" to cleanDesc,
+                        "instructorName" to cleanInstructor,
+                        "track" to track.raw,
+                        "scheduleLabel" to cleanSchedule,
+                        "durationMinutes" to durationMinutes.toLong(),
+                        "maxSeats" to maxSeats.toLong(),
+                        "attendeesCount" to 0L,
+                        "meetingUrl" to cleanUrl,
+                        "status" to status.raw,
+                        "active" to active,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                op = OperationType.UPDATE
+                val docRef = db.collection("academy_workshops").document(workshopId)
+                docPath = docRef.path
+                docRef.update(
+                    mapOf(
+                        "title" to cleanTitle,
+                        "description" to cleanDesc,
+                        "instructorName" to cleanInstructor,
+                        "track" to track.raw,
+                        "scheduleLabel" to cleanSchedule,
+                        "durationMinutes" to durationMinutes.toLong(),
+                        "maxSeats" to maxSeats.toLong(),
+                        "meetingUrl" to cleanUrl,
+                        "status" to status.raw,
+                        "active" to active,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, op, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteWorkshop(workshopId: String): Result<Unit> {
+        var docPath = "academy_workshops/$workshopId"
+        return try {
+            val uid = auth.currentUser?.uid ?: error("يجب تسجيل الدخول كإدارة أولاً")
+            check(uid.isNotBlank())
+            require(workshopId.isNotBlank()) { "معرف الورشة غير صالح" }
+            val docRef = db.collection("academy_workshops").document(workshopId)
+            docPath = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeWorkshopRegistrations(workshopId: String): Flow<List<WorkshopRegistration>> = flow {
+        require(workshopId.isNotBlank()) { "Workshop ID required" }
+        val path = "academy_workshops/$workshopId/registrations"
+        emitAll(
+            db.collection("academy_workshops")
+                .document(workshopId)
+                .collection("registrations")
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(WorkshopRegistration::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.createdAt?.seconds ?: 0L }
+                }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    val toLog = fsError ?: (error as? Exception)
+                    if (toLog != null) {
+                        handleFirestoreError(toLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
     }
 }

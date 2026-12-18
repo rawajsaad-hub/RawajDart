@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -176,12 +177,18 @@ fun InterviewPrepScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .testTag("interview_prep_screen")
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 820.dp)
+                    .testTag("interview_prep_screen")
+            ) {
             TabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = MaterialTheme.colorScheme.surface
@@ -307,6 +314,7 @@ fun InterviewPrepScreen(
                     onFinishMock = interviewViewModel::finishMockInterview,
                     onResetMock = interviewViewModel::resetMockSession
                 )
+            }
             }
         }
     }
@@ -523,9 +531,14 @@ private fun InterviewQuestionPracticeSheet(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.testTag("interview_practice_sheet")
     ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 680.dp)
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 8.dp),
@@ -791,6 +804,7 @@ private fun InterviewQuestionPracticeSheet(
             }
 
             Spacer(Modifier.height(18.dp))
+        }
         }
     }
 }

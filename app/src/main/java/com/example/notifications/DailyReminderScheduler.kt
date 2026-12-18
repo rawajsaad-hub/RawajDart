@@ -22,10 +22,16 @@ data class DailyReminderSettings(
     val enabled: Boolean = false,
     val hour: Int = 20,
     val minute: Int = 0,
-    val streakRescueEnabled: Boolean = true
+    val streakRescueEnabled: Boolean = true,
+    val flashcardsAlertEnabled: Boolean = true
 ) {
     val formattedTimeAr: String
         get() = formatArabicTime(hour, minute)
+
+    fun adjustByMinutes(deltaMinutes: Int): DailyReminderSettings {
+        val total = ((hour * 60 + minute + deltaMinutes) % (24 * 60) + (24 * 60)) % (24 * 60)
+        return copy(hour = total / 60, minute = total % 60)
+    }
 
     companion object {
         fun formatArabicTime(hour24: Int, minute: Int): String {
@@ -51,7 +57,8 @@ data class ReminderTimePreset(
 
 data class ReminderNotificationCopy(
     val titleAr: String,
-    val bodyAr: String
+    val bodyAr: String,
+    val destination: String = DailyReminderScheduler.DESTINATION_DAILY_CHALLENGES
 )
 
 object DailyReminderScheduler {
@@ -61,6 +68,8 @@ object DailyReminderScheduler {
     const val ACTION_STREAK_RESCUE = "com.example.notifications.ACTION_STREAK_RESCUE"
     const val EXTRA_OPEN_DESTINATION = "rawaj_open_destination"
     const val DESTINATION_DAILY_CHALLENGES = "daily_challenges"
+    const val DESTINATION_NOTIFICATIONS_INBOX = "notifications_inbox"
+    const val DESTINATION_FLASHCARDS = "flashcards"
 
     private const val REQUEST_CODE_DAILY = 4101
     private const val REQUEST_CODE_RESCUE = 4102
@@ -72,6 +81,8 @@ object DailyReminderScheduler {
     const val RESCUE_MINUTE = 30
 
     val timePresets: List<ReminderTimePreset> = listOf(
+        ReminderTimePreset(8, 30, "8:30 صباحاً"),
+        ReminderTimePreset(13, 0, "1:00 مساءً"),
         ReminderTimePreset(18, 0, "6:00 مساءً"),
         ReminderTimePreset(20, 0, "8:00 مساءً"),
         ReminderTimePreset(21, 30, "9:30 مساءً"),
@@ -185,20 +196,28 @@ object DailyReminderScheduler {
         effectiveStreakDays: Int,
         isActiveToday: Boolean,
         isTodayChallengeSolved: Boolean,
-        isRescueReminder: Boolean
+        isRescueReminder: Boolean,
+        dueFlashcardsCount: Int = 0,
+        flashcardsAlertEnabled: Boolean = true
     ): ReminderNotificationCopy? {
+        val flashcardsSuffix = if (flashcardsAlertEnabled && dueFlashcardsCount > 0) {
+            " كما لديك $dueFlashcardsCount بطاقة مراجعة مستحقة اليوم."
+        } else {
+            ""
+        }
+
         if (isRescueReminder) {
             // Rescue notification only fires if the student still hasn't recorded activity today
             if (isActiveToday) return null
             return if (effectiveStreakDays > 0) {
                 ReminderNotificationCopy(
                     titleAr = "أنقذ سلسلتك ($effectiveStreakDays يوم) قبل نهاية اليوم 🔥",
-                    bodyAr = "باقي وقت قصير قبل منتصف الليل! حلّ تحدي Dart السريع أو أتمم درساً للحفاظ على استمراريتك."
+                    bodyAr = "باقي وقت قصير قبل منتصف الليل! حلّ تحدي Dart السريع أو أتمم درساً للحفاظ على استمراريتك.$flashcardsSuffix"
                 )
             } else {
                 ReminderNotificationCopy(
                     titleAr = "لا تنهِ يومك بدون كود Dart ⚡",
-                    bodyAr = "5 دقائق من التطبيق العملي قبل نهاية اليوم تكفي لبداية سلسلة تعلم قوية."
+                    bodyAr = "5 دقائق من التطبيق العملي قبل نهاية اليوم تكفي لبداية سلسلة تعلم قوية.$flashcardsSuffix"
                 )
             }
         }
@@ -206,15 +225,20 @@ object DailyReminderScheduler {
         return when {
             !isActiveToday && effectiveStreakDays > 0 -> ReminderNotificationCopy(
                 titleAr = "حافظ على سلسلتك المتتالية ($effectiveStreakDays يوم) 🔥",
-                bodyAr = "تحدي Dart اليومي بانتظارك! أتمم التحدي أو درساً اليوم لتحافظ على سلسلتك وتكسب XP إضافياً."
+                bodyAr = "تحدي Dart اليومي بانتظارك! أتمم التحدي أو درساً اليوم لتحافظ على سلسلتك وتكسب XP إضافياً.$flashcardsSuffix"
             )
             !isActiveToday -> ReminderNotificationCopy(
                 titleAr = "تحدي Rawaj Dart اليومي جاهز ⚡",
-                bodyAr = "ابدأ سلسلة تعلم جديدة اليوم بحل التحدي البرمجي أو توليد تحدٍ مخصص بالذكاء الاصطناعي."
+                bodyAr = "ابدأ سلسلة تعلم جديدة اليوم بحل التحدي البرمجي أو توليد تحدٍ مخصص بالذكاء الاصطناعي.$flashcardsSuffix"
             )
             !isTodayChallengeSolved -> ReminderNotificationCopy(
                 titleAr = "أحسنت على نشاطك اليوم! جرّب تحدي اليوم 🎯",
-                bodyAr = "سلسلتك محمية اليوم ✓ — أضف +50 XP إضافية بحل التحدي اليومي في Rawaj Dart."
+                bodyAr = "سلسلتك محمية اليوم ✓ — أضف +50 XP إضافية بحل التحدي اليومي في Rawaj Dart.$flashcardsSuffix"
+            )
+            flashcardsAlertEnabled && dueFlashcardsCount > 0 -> ReminderNotificationCopy(
+                titleAr = "لديك $dueFlashcardsCount بطاقة مراجعة مستحقة 🧠",
+                bodyAr = "مراجعة 3 دقائق لبطاقات Dart و Flutter اليوم تحافظ على تثبيت المعلومات في ذاكرتك طويلة المدى.",
+                destination = DESTINATION_FLASHCARDS
             )
             else -> null
         }
@@ -232,7 +256,7 @@ object DailyReminderScheduler {
 
         val openIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(EXTRA_OPEN_DESTINATION, DESTINATION_DAILY_CHALLENGES)
+            putExtra(EXTRA_OPEN_DESTINATION, copy.destination)
         }
         val contentPendingIntent = PendingIntent.getActivity(
             appContext,

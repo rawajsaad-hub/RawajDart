@@ -1,12 +1,10 @@
 package com.example.ui.student
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +13,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,117 +26,159 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Leaderboard
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MilitaryTech
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.curriculum.CurriculumGate
 import com.example.data.curriculum.DailyChallenge
 import com.example.data.curriculum.DartCurriculum
 import com.example.data.curriculum.DartLesson
+import com.example.data.curriculum.DiplomaTrack
 import com.example.data.curriculum.GamificationSummary
 import com.example.data.curriculum.LevelId
+import com.example.data.curriculum.MultiTrackCurriculum
 import com.example.data.curriculum.PracticalProjectSpec
+import com.example.data.curriculum.ProgrammingSymbolsCatalog
 import com.example.data.curriculum.StudentWeaknessProfile
 import com.example.data.local.SavedStudentCode
 import com.example.data.model.AcademyAnnouncement
 import com.example.data.model.AnnouncementActionType
 import com.example.data.model.DiplomaStudent
-import com.example.data.model.SavedCodeCategory
-import com.example.ui.components.ApprovalStatusBadge
-import com.example.ui.components.LockChip
-import com.example.ui.components.StatusBadge
+import com.example.ui.components.AppAssetImage
+import com.example.ui.components.AppImagePaths
+import com.example.ui.components.assetImagePath
 import com.example.ui.theme.RawajCyan
-import com.example.ui.theme.RawajCyanContainer
 import com.example.ui.theme.RawajGold
-import com.example.ui.theme.RawajGoldContainer
 import com.example.ui.theme.RawajPlum
 import com.example.ui.theme.RawajPlumDeep
-import com.example.ui.theme.RawajPlumVibrant
 import com.example.ui.theme.RawajSuccess
-import com.example.ui.theme.RawajSuccessContainer
 import kotlinx.coroutines.delay
 
-private data class AnnouncementSlide(
+private data class HeroAnnouncementSlide(
     val id: String,
     val tag: String,
     val title: String,
     val subtitle: String,
-    val ctaLabel: String,
-    @param:DrawableRes val imageRes: Int,
-    val gradientStart: Color,
-    val gradientEnd: Color,
+    val primaryLabel: String,
+    val secondaryLabel: String,
     val icon: ImageVector,
-    val onAction: (() -> Unit)?
+    val onPrimary: () -> Unit,
+    val onSecondary: () -> Unit
 )
 
-private data class SlideStyle(
-    val gradientStart: Color,
-    val gradientEnd: Color,
-    @param:DrawableRes val imageRes: Int,
-    val icon: ImageVector
-)
+private sealed interface AcademyTileItem {
+    val id: String
+    val primaryTitle: String
+    val secondarySubtitle: String
+    val testTagName: String
 
-private sealed interface CabinEntry {
-    data class LevelCabin(val level: LevelId) : CabinEntry
-    data class CapstoneCabin(val project: PracticalProjectSpec) : CabinEntry
+    data class DiplomaTile(
+        val track: DiplomaTrack,
+        val doneLessons: Int,
+        val totalLessons: Int
+    ) : AcademyTileItem {
+        override val id: String = "diploma_${track.id}"
+        override val primaryTitle: String = track.cardTitleEn
+        override val secondarySubtitle: String = track.cardSubtitleAr
+        override val testTagName: String = "home_diploma_tile_${track.id}"
+    }
+
+    data class FeatureImageTile(
+        override val id: String,
+        override val primaryTitle: String,
+        override val secondarySubtitle: String,
+        val assetPath: String,
+        override val testTagName: String,
+        val onClick: () -> Unit
+    ) : AcademyTileItem
+
+    data class WebCabinTile(
+        val doneLessons: Int,
+        val totalLessons: Int,
+        val onClick: () -> Unit
+    ) : AcademyTileItem {
+        override val id: String = "cabin_web_programming"
+        override val primaryTitle: String = "برمجة الويب"
+        override val secondarySubtitle: String = "HTML • CSS • BS5 • JS"
+        override val testTagName: String = "home_tile_web_programming_cabin"
+    }
+
+    data class SymbolsCabinTile(
+        val sectionsCount: Int,
+        val symbolsCount: Int,
+        val onClick: () -> Unit
+    ) : AcademyTileItem {
+        override val id: String = "cabin_programming_symbols"
+        override val primaryTitle: String = "الرموز البرمجية"
+        override val secondarySubtitle: String = "مرجع جميع الدبلومات"
+        override val testTagName: String = "home_tile_programming_symbols_cabin"
+    }
+
+    data class FeatureIconTile(
+        override val id: String,
+        override val primaryTitle: String,
+        override val secondarySubtitle: String,
+        val icon: ImageVector,
+        val iconTint: Color,
+        val badgeBg: Color,
+        override val testTagName: String,
+        val onClick: () -> Unit
+    ) : AcademyTileItem
+}
+
+enum class HomeGridSlot(val id: String) {
+    DART("diploma_dart"),
+    FLUTTER("diploma_flutter"),
+    KOTLIN("diploma_kotlin"),
+    WEB_CABIN("cabin_web_programming"),
+    PYTHON("diploma_python"),
+    SYMBOLS_CABIN("cabin_programming_symbols"),
+    STUDENT_PROJECTS("tile_student_projects"),
+    LIVE_WORKSHOPS("tile_live_workshops"),
+    AI_TUTOR("tile_ai_tutor")
 }
 
 @Composable
@@ -151,6 +192,9 @@ fun AcademyHomeScreen(
     gamificationSummary: GamificationSummary,
     todayChallenge: DailyChallenge,
     isTodayChallengeSolved: Boolean,
+    onOpenDiplomaTrack: (DiplomaTrack) -> Unit = {},
+    onOpenWebProgrammingCabin: () -> Unit = {},
+    onOpenProgrammingSymbolsCabin: () -> Unit = {},
     onOpenLevelPage: (LevelId) -> Unit,
     onOpenLesson: (DartLesson) -> Unit = {},
     onOpenProjectSpec: (PracticalProjectSpec) -> Unit,
@@ -168,6 +212,8 @@ fun AcademyHomeScreen(
     aiChallengesCount: Int = 0,
     reminderEnabled: Boolean = false,
     onOpenAiChallenges: () -> Unit = {},
+    onOpenAiTutor: () -> Unit = {},
+    onOpenWorkshops: () -> Unit = {},
     onOpenReminderSettings: () -> Unit = {},
     onOpenFlutterLevelPage: (LevelId) -> Unit = {},
     onOpenFlutterProjectSpec: (PracticalProjectSpec) -> Unit = {},
@@ -183,22 +229,27 @@ fun AcademyHomeScreen(
     val latestSavedCode = remember(savedCodes) {
         savedCodes.values.maxByOrNull { it.updatedAtMillis }
     }
-    val allLessons = remember(lessonsByLevel) { lessonsByLevel.values.flatten() }
-    val introLesson = remember(allLessons) {
-        allLessons.firstOrNull { it.id == "b0" } ?: allLessons.firstOrNull()
+    val allDartLessons = remember(lessonsByLevel) { lessonsByLevel.values.flatten() }
+    val introLesson = remember(allDartLessons) {
+        allDartLessons.firstOrNull { it.id == "b0" } ?: allDartLessons.firstOrNull()
     }
-    val totalLessons = allLessons.size
-    val doneLessonsCount = completedLessons.count { id -> allLessons.any { it.id == id } }
-    val overallProgress = if (totalLessons > 0) doneLessonsCount.toFloat() / totalLessons else 0f
 
-    val isCapstoneUnlocked = CurriculumGate.isCapstoneUnlocked(
-        completedLessons = completedLessons,
-        completedProjects = completedProjects,
-        lessonsByLevel = lessonsByLevel,
-        levelProjects = DartCurriculum.levelProjects
-    )
+    val totalAllTrackLessons = remember(lessonsByLevel) {
+        DiplomaTrack.entries.sumOf { track ->
+            MultiTrackCurriculum.allLessons(track, lessonsByLevel).size
+        }
+    }
+    val doneAllTrackLessons = remember(completedLessons, lessonsByLevel) {
+        val allIds = DiplomaTrack.entries.flatMap { track ->
+            MultiTrackCurriculum.allLessons(track, lessonsByLevel).map { it.id }
+        }.toSet()
+        completedLessons.count { it in allIds }
+    }
+    val overallProgress = if (totalAllTrackLessons > 0) {
+        (doneAllTrackLessons.toFloat() / totalAllTrackLessons).coerceIn(0f, 1f)
+    } else 0f
 
-    val latestUnlockedLevel = remember(completedLessons, completedProjects, lessonsByLevel) {
+    val latestUnlockedDartLevel = remember(completedLessons, completedProjects, lessonsByLevel) {
         DartCurriculum.levels.lastOrNull { level ->
             CurriculumGate.isLevelUnlocked(
                 level = level,
@@ -210,98 +261,47 @@ fun AcademyHomeScreen(
         } ?: LevelId.BEGINNER
     }
 
-    val defaultSlides = remember(latestUnlockedLevel, isCapstoneUnlocked, introLesson) {
+    val defaultSlides = remember(latestUnlockedDartLevel, introLesson, isGuest) {
         buildList {
-            if (introLesson != null) {
-                add(
-                    AnnouncementSlide(
-                        id = "slide_intro_setup",
-                        tag = "الدرس التعريفي",
-                        title = "الدرس التعريفي للدبلوم وتجهيز بيئة Flutter",
-                        subtitle = "خطة الدبلوم وروابط تثبيت VS Code و Android Studio و Flutter و Dart و Java و Git.",
-                        ctaLabel = "افتح الدرس والروابط",
-                        imageRes = R.drawable.img_hero_academy_1797067335993,
-                        gradientStart = Color(0xFF0E4D64),
-                        gradientEnd = RawajPlumDeep,
-                        icon = Icons.Default.Build,
-                        onAction = { onOpenLesson(introLesson) }
-                    )
-                )
-            }
             add(
-                AnnouncementSlide(
-                    id = "slide_academy",
-                    tag = "إعلان الأكاديمية",
-                    title = "مسار دبلوم Rawaj Dart التفاعلي",
-                    subtitle = "تعلم Dart خطوة بخطوة مع شروحات موسعة ومختبر كود عملي لكل درس.",
-                    ctaLabel = "ادخل ${latestUnlockedLevel.titleAr}",
-                    imageRes = R.drawable.img_hero_academy_1797067335993,
-                    gradientStart = RawajPlum,
-                    gradientEnd = RawajPlumDeep,
+                HeroAnnouncementSlide(
+                    id = "hero_welcome_academy",
+                    tag = "أكاديمية رواج البرمجية",
+                    title = "اختر مسار الدبلوم وابدأ رحلتك الاحترافية",
+                    subtitle = "8 دبلومات برمجية متكاملة (Dart، Flutter، Kotlin، Python، وكبينة الويب: HTML، CSS، Bootstrap 5، JavaScript) بدروس ومشاريع عملية.",
+                    primaryLabel = "افتح دبلوم Dart",
+                    secondaryLabel = if (introLesson != null) "الدرس التعريفي" else "المعلّم الذكي",
                     icon = Icons.Default.School,
-                    onAction = { onOpenLevelPage(latestUnlockedLevel) }
-                )
-            )
-            add(
-                AnnouncementSlide(
-                    id = "slide_diploma",
-                    tag = "التسجيل والاعتماد",
-                    title = "سجّل حسابك في دبلوم Rawaj",
-                    subtitle = "أدخل بيانات التواصل (واتساب وتليجرام) ليتم تفعيل حسابك من إدارة الأكاديمية.",
-                    ctaLabel = "بوابة الدبلوم",
-                    imageRes = R.drawable.img_hero_academy_1797067335993,
-                    gradientStart = Color(0xFF3E105E),
-                    gradientEnd = Color(0xFF1F0A36),
-                    icon = Icons.Default.WorkspacePremium,
-                    onAction = onOpenDiplomaTab
-                )
-            )
-            add(
-                AnnouncementSlide(
-                    id = "slide_projects",
-                    tag = "معرض الإنجازات",
-                    title = "لوحة مشاريع طلاب الدبلوم",
-                    subtitle = "احفظ مشاريعك العملية لكل مستوى وشارك إبداعاتك مع زملائك في المنصة.",
-                    ctaLabel = "استعرض المشاريع",
-                    imageRes = R.drawable.img_projects_banner_1797067336954,
-                    gradientStart = Color(0xFF0B526E),
-                    gradientEnd = Color(0xFF1E1340),
-                    icon = Icons.Default.FolderSpecial,
-                    onAction = onOpenProjectsTab
-                )
-            )
-            add(
-                AnnouncementSlide(
-                    id = "slide_capstone",
-                    tag = "مشروع التخرج",
-                    title = "تحدي المشروع النهائي المتكامل",
-                    subtitle = "أتمم المستويات الثلاثة ومشاريعها لفتح مشروع التخرج النهائي في دبلوم Dart.",
-                    ctaLabel = if (isCapstoneUnlocked) "افتح المشروع النهائي" else "تفاصيل التحدي",
-                    imageRes = R.drawable.img_diploma_crest_1797067336855,
-                    gradientStart = Color(0xFF6B4200),
-                    gradientEnd = RawajPlumDeep,
-                    icon = Icons.Default.EmojiEvents,
-                    onAction = {
-                        if (isCapstoneUnlocked) {
-                            onOpenProjectSpec(DartCurriculum.diplomaCapstone)
-                        } else {
-                            onLockedFeedback("يُفتح المشروع النهائي للدبلوم بعد إتمام المستويات الثلاثة ومشاريعها بالكامل.")
-                        }
+                    onPrimary = { onOpenDiplomaTrack(DiplomaTrack.DART) },
+                    onSecondary = {
+                        if (introLesson != null) onOpenLesson(introLesson) else onOpenAiTutor()
                     }
                 )
             )
             add(
-                AnnouncementSlide(
-                    id = "slide_flutter_diploma",
-                    tag = "المرحلة الثانية • Flutter",
-                    title = "قسم دبلوم تعلم Flutter بجميع المستويات",
-                    subtitle = "يُفتح تلقائياً بعد إتمام دبلوم Dart: واجهات Material 3، إدارة الحالة، BLoC ومشروع متجر متكامل.",
-                    ctaLabel = "استعرض منهج Flutter",
-                    imageRes = R.drawable.img_projects_banner_1797067336954,
-                    gradientStart = Color(0xFF005C97),
-                    gradientEnd = Color(0xFF0B3259),
+                HeroAnnouncementSlide(
+                    id = "hero_flutter_track",
+                    tag = "دبلوم تطبيقات الموبايل",
+                    title = "ابنِ تطبيقات أندرويد و iOS مع Flutter",
+                    subtitle = "تدرّب على Material 3 وإدارة الحالة و BLoC مع مرجع Widgets السريع ومشروع التخرج.",
+                    primaryLabel = "افتح دبلوم Flutter",
+                    secondaryLabel = "مشاريع الطلاب",
                     icon = Icons.Default.RocketLaunch,
-                    onAction = { onOpenFlutterLevelPage(LevelId.BEGINNER) }
+                    onPrimary = { onOpenDiplomaTrack(DiplomaTrack.FLUTTER) },
+                    onSecondary = onOpenProjectsTab
+                )
+            )
+            add(
+                HeroAnnouncementSlide(
+                    id = "hero_diploma_portal",
+                    tag = if (isGuest) "التسجيل والاعتماد" else "شهاداتك المعتمدة",
+                    title = "بوابة الدبلوم والبطاقة الطلابية والشهادات",
+                    subtitle = "وثّق قيدك الأكاديمي واحصل على بطاقة QR وكشف درجات رسمي وشهادة معتمدة.",
+                    primaryLabel = "بوابة الدبلوم",
+                    secondaryLabel = "الورش المباشرة",
+                    icon = Icons.Default.WorkspacePremium,
+                    onPrimary = onOpenDiplomaTab,
+                    onSecondary = onOpenWorkshops
                 )
             )
         }
@@ -310,184 +310,194 @@ fun AcademyHomeScreen(
     val slides = remember(liveAnnouncements, defaultSlides) {
         val adminSlides = liveAnnouncements.map { ann ->
             val action = ann.actionEnum
-            val callback: (() -> Unit)? = when (action) {
-                AnnouncementActionType.NONE -> null
+            val primaryAction: () -> Unit = when (action) {
+                AnnouncementActionType.NONE -> { { onOpenDiplomaTrack(DiplomaTrack.DART) } }
                 AnnouncementActionType.OPEN_BEGINNER -> { { onOpenLevelPage(LevelId.BEGINNER) } }
                 AnnouncementActionType.OPEN_INTERMEDIATE -> { { onOpenLevelPage(LevelId.INTERMEDIATE) } }
                 AnnouncementActionType.OPEN_ADVANCED -> { { onOpenLevelPage(LevelId.ADVANCED) } }
                 AnnouncementActionType.OPEN_DIPLOMA -> onOpenDiplomaTab
                 AnnouncementActionType.OPEN_PROJECTS -> onOpenProjectsTab
             }
-            val style = when (action) {
-                AnnouncementActionType.OPEN_PROJECTS -> SlideStyle(
-                    Color(0xFF0B526E),
-                    Color(0xFF1E1340),
-                    R.drawable.img_projects_banner_1797067336954,
-                    Icons.Default.FolderSpecial
-                )
-                AnnouncementActionType.OPEN_DIPLOMA -> SlideStyle(
-                    Color(0xFF4A0E5C),
-                    RawajPlumDeep,
-                    R.drawable.img_diploma_crest_1797067336855,
-                    Icons.Default.WorkspacePremium
-                )
-                AnnouncementActionType.NONE -> SlideStyle(
-                    Color(0xFF1A4D4E),
-                    Color(0xFF0F2D3A),
-                    R.drawable.img_hero_academy_1797067335993,
-                    Icons.Default.Campaign
-                )
-                else -> SlideStyle(
-                    RawajPlum,
-                    RawajPlumDeep,
-                    R.drawable.img_hero_academy_1797067335993,
-                    Icons.Default.School
-                )
-            }
-            AnnouncementSlide(
+            HeroAnnouncementSlide(
                 id = "admin_${ann.id}",
-                tag = ann.tag,
+                tag = ann.tag.ifBlank { "إعلان الأكاديمية" },
                 title = ann.title,
                 subtitle = ann.subtitle,
-                ctaLabel = if (action == AnnouncementActionType.NONE) "" else ann.ctaLabel.ifBlank { action.defaultCtaAr },
-                imageRes = style.imageRes,
-                gradientStart = style.gradientStart,
-                gradientEnd = style.gradientEnd,
-                icon = style.icon,
-                onAction = callback
+                primaryLabel = ann.ctaLabel.ifBlank { action.defaultCtaAr.ifBlank { "استعراض المسار" } },
+                secondaryLabel = "المعلّم الذكي",
+                icon = when (action) {
+                    AnnouncementActionType.OPEN_PROJECTS -> Icons.Default.FolderSpecial
+                    AnnouncementActionType.OPEN_DIPLOMA -> Icons.Default.WorkspacePremium
+                    AnnouncementActionType.NONE -> Icons.Default.Campaign
+                    else -> Icons.Default.Build
+                },
+                onPrimary = primaryAction,
+                onSecondary = onOpenAiTutor
             )
         }
         adminSlides + defaultSlides
     }
 
-    val cabins = remember {
-        DartCurriculum.levels.map { CabinEntry.LevelCabin(it) } +
-            CabinEntry.CapstoneCabin(DartCurriculum.diplomaCapstone)
+    // Top-level Academy Grid (RTL order — Python strictly at position #5, Symbols Cabin at #6):
+    // Row 1: 1. Dart | 2. Flutter | 3. Kotlin
+    // Row 2: 4. كبينة برمجة الويب | 5. Python (بايثون) | 6. كبينة الرموز البرمجية
+    // Row 3: 7. مشاريع الطلاب | 8. الورش المباشرة | 9. المعلّم الذكي
+    val gridTiles = remember(
+        completedLessons,
+        lessonsByLevel,
+        onOpenWebProgrammingCabin,
+        onOpenProgrammingSymbolsCabin
+    ) {
+        val webDoneLessons = WebProgrammingTracks.sumOf { track ->
+            MultiTrackCurriculum.allLessons(track, lessonsByLevel).count { it.id in completedLessons }
+        }
+        val webTotalLessons = WebProgrammingTracks.sumOf { track ->
+            MultiTrackCurriculum.allLessons(track, lessonsByLevel).size
+        }
+        fun diplomaTileFor(track: DiplomaTrack): AcademyTileItem.DiplomaTile {
+            val trackLessons = MultiTrackCurriculum.allLessons(track, lessonsByLevel)
+            val done = trackLessons.count { it.id in completedLessons }
+            return AcademyTileItem.DiplomaTile(
+                track = track,
+                doneLessons = done,
+                totalLessons = trackLessons.size
+            )
+        }
+        HomeGridSlot.entries.map { slot ->
+            when (slot) {
+                HomeGridSlot.DART -> diplomaTileFor(DiplomaTrack.DART)
+                HomeGridSlot.FLUTTER -> diplomaTileFor(DiplomaTrack.FLUTTER)
+                HomeGridSlot.KOTLIN -> diplomaTileFor(DiplomaTrack.KOTLIN)
+                HomeGridSlot.WEB_CABIN -> AcademyTileItem.WebCabinTile(
+                    doneLessons = webDoneLessons,
+                    totalLessons = webTotalLessons,
+                    onClick = onOpenWebProgrammingCabin
+                )
+                HomeGridSlot.PYTHON -> diplomaTileFor(DiplomaTrack.PYTHON)
+                HomeGridSlot.SYMBOLS_CABIN -> AcademyTileItem.SymbolsCabinTile(
+                    sectionsCount = ProgrammingSymbolsCatalog.sections.size,
+                    symbolsCount = ProgrammingSymbolsCatalog.allSymbols.size,
+                    onClick = onOpenProgrammingSymbolsCabin
+                )
+                HomeGridSlot.STUDENT_PROJECTS -> AcademyTileItem.FeatureImageTile(
+                    id = slot.id,
+                    primaryTitle = "مشاريع الطلاب",
+                    secondarySubtitle = "Student Projects",
+                    assetPath = AppImagePaths.TILE_STUDENT_PROJECTS,
+                    testTagName = "home_tile_student_projects",
+                    onClick = onOpenProjectsTab
+                )
+                HomeGridSlot.LIVE_WORKSHOPS -> AcademyTileItem.FeatureIconTile(
+                    id = slot.id,
+                    primaryTitle = "الورش المباشرة",
+                    secondarySubtitle = "Live Workshops",
+                    icon = Icons.Default.CalendarMonth,
+                    iconTint = RawajPlum,
+                    badgeBg = Color(0xFFF3E4F8),
+                    testTagName = "home_tile_live_workshops",
+                    onClick = onOpenWorkshops
+                )
+                HomeGridSlot.AI_TUTOR -> AcademyTileItem.FeatureIconTile(
+                    id = slot.id,
+                    primaryTitle = "المعلّم الذكي",
+                    secondarySubtitle = "AI Tutor",
+                    icon = Icons.Default.AutoAwesome,
+                    iconTint = RawajCyan,
+                    badgeBg = Color(0xFFDDF5FF),
+                    testTagName = "home_tile_ai_tutor",
+                    onClick = onOpenAiTutor
+                )
+            }
+        }
     }
 
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 960.dp),
+                .widthIn(max = 980.dp)
+                .testTag("academy_home_list"),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1.5 إشعار ملاحظات المدرب ومتابعة آخر كود محفوظ
-            if (reviewedCodes.isNotEmpty()) {
-                item {
-                    TrainerFeedbackHomeBanner(
-                        reviewedCodes = reviewedCodes,
-                        onOpenSubmission = onOpenSavedCode,
-                        onOpenAllSavedCodes = onOpenSavedCodes
-                    )
-                }
-            }
-
-            if (latestSavedCode != null) {
-                item {
-                    QuickResumeCodeCard(
-                        latestCode = latestSavedCode,
-                        onResumeCode = { onOpenSavedCode(latestSavedCode) },
-                        onOpenSavedCodes = onOpenSavedCodes
-                    )
-                }
-            }
-
-            // 2. سلايد عرض الإعلانات (Announcements Slider)
+            // 1. Deep Royal Plum Rounded Hero Banner (matching the reference mockup silhouette)
             item {
-                AnnouncementsSliderSection(slides = slides)
+                RoyalPlumHeroCarousel(
+                    slides = slides,
+                    doneLessons = doneAllTrackLessons,
+                    totalLessons = totalAllTrackLessons,
+                    progressRatio = overallProgress,
+                    totalXp = gamificationSummary.totalXp,
+                    streakDays = gamificationSummary.effectiveStreakDays
+                )
             }
 
-            // 3. عنوان المرحلة الأولى: دبلوم لغة Dart
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatusBadge(
-                        text = "المرحلة الأولى • دبلوم لغة Dart",
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        icon = Icons.Default.School
-                    )
-                    Text(
-                        text = "محطات ومستويات دبلوم Dart",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "اختر أي مستوى لفتح صفحته واستعراض الدروس والمشروع العملي",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // 4. جسم التطبيق: كبائن متجاوبة للمستويات (Responsive Cabins Grid)
+            // 2. Responsive Multi-Column Elevated White Card Grid (3 columns on phone, 4-5 on tablet)
             item {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val columns = when {
-                        maxWidth >= 820.dp -> 4
-                        maxWidth >= 340.dp -> 2
-                        else -> 1
+                        maxWidth >= 900.dp -> 5
+                        maxWidth >= 640.dp -> 4
+                        maxWidth >= 300.dp -> 3
+                        else -> 2
                     }
-                    val rows = cabins.chunked(columns)
+                    val spacing = if (columns >= 4) 14.dp else 12.dp
+                    val rows = gridTiles.chunked(columns)
 
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        rows.forEach { rowEntries ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing)
+                    ) {
+                        rows.forEach { rowItems ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(IntrinsicSize.Max),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(spacing)
                             ) {
-                                rowEntries.forEach { entry ->
-                                    when (entry) {
-                                        is CabinEntry.LevelCabin -> {
-                                            val level = entry.level
-                                            val unlocked = CurriculumGate.isLevelUnlocked(
-                                                level = level,
-                                                completedLessons = completedLessons,
-                                                completedProjects = completedProjects,
-                                                lessonsByLevel = lessonsByLevel,
-                                                levelProjects = DartCurriculum.levelProjects
-                                            )
-                                            val lessonsInLvl = lessonsByLevel[level].orEmpty()
-                                            val doneInLvl = lessonsInLvl.count { it.id in completedLessons }
-                                            val projDone = DartCurriculum.levelProjects[level]?.id?.let {
-                                                it in completedProjects
-                                            } == true
-
-                                            LevelCabinCard(
-                                                level = level,
-                                                isUnlocked = unlocked,
-                                                doneCount = doneInLvl,
-                                                totalCount = lessonsInLvl.size,
-                                                projectDone = projDone,
-                                                onClick = { onOpenLevelPage(level) },
+                                rowItems.forEach { tile ->
+                                    when (tile) {
+                                        is AcademyTileItem.DiplomaTile -> {
+                                            DiplomaEmblemGridCard(
+                                                tile = tile,
+                                                onClick = { onOpenDiplomaTrack(tile.track) },
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .fillMaxHeight()
                                             )
                                         }
-                                        is CabinEntry.CapstoneCabin -> {
-                                            val capstone = entry.project
-                                            val isCapstoneDone = capstone.id in completedProjects
-                                            CapstoneCabinCard(
-                                                project = capstone,
-                                                isUnlocked = isCapstoneUnlocked,
-                                                isCompleted = isCapstoneDone,
-                                                onClick = {
-                                                    if (isCapstoneUnlocked) {
-                                                        onOpenProjectSpec(capstone)
-                                                    } else {
-                                                        onLockedFeedback(
-                                                            "يُفتح المشروع النهائي للدبلوم بعد إتمام المستويات الثلاثة ومشاريعها بالكامل."
-                                                        )
-                                                    }
-                                                },
+                                        is AcademyTileItem.WebCabinTile -> {
+                                            WebCabinGridCard(
+                                                tile = tile,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                            )
+                                        }
+                                        is AcademyTileItem.SymbolsCabinTile -> {
+                                            SymbolsCabinGridCard(
+                                                tile = tile,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                            )
+                                        }
+                                        is AcademyTileItem.FeatureImageTile -> {
+                                            FeatureImageGridCard(
+                                                tile = tile,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                            )
+                                        }
+                                        is AcademyTileItem.FeatureIconTile -> {
+                                            FeatureIconGridCard(
+                                                tile = tile,
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .fillMaxHeight()
@@ -495,7 +505,7 @@ fun AcademyHomeScreen(
                                         }
                                     }
                                 }
-                                repeat(columns - rowEntries.size) {
+                                repeat(columns - rowItems.size) {
                                     Spacer(Modifier.weight(1f))
                                 }
                             }
@@ -504,1236 +514,847 @@ fun AcademyHomeScreen(
                 }
             }
 
-            // 5. المرحلة الثانية: قسم دبلوم تعلم Flutter بجميع المستويات (يُفتح بعد الانتهاء من دبلوم Dart)
-            item {
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
-                )
+            // 3. Optional Trainer Feedback / Resume Last Saved Code Strip (only shown when relevant)
+            if (reviewedCodes.isNotEmpty()) {
+                item {
+                    CompactTrainerFeedbackCard(
+                        reviewedCode = reviewedCodes.first(),
+                        totalCount = reviewedCodes.size,
+                        onOpen = { onOpenSavedCode(reviewedCodes.first()) },
+                        onOpenAll = onOpenSavedCodes
+                    )
+                }
             }
 
-            item {
-                FlutterDiplomaHomeSection(
-                    completedLessons = completedLessons,
-                    completedProjects = completedProjects,
-                    dartLessonsByLevel = lessonsByLevel,
-                    onOpenFlutterLevelPage = onOpenFlutterLevelPage,
-                    onOpenFlutterProjectSpec = onOpenFlutterProjectSpec,
-                    onContinueDartTrack = {
-                        if (isCapstoneUnlocked && DartCurriculum.diplomaCapstone.id !in completedProjects) {
-                            onOpenProjectSpec(DartCurriculum.diplomaCapstone)
-                        } else {
-                            onOpenLevelPage(latestUnlockedLevel)
-                        }
-                    },
-                    onLockedFeedback = onLockedFeedback
-                )
+            if (latestSavedCode != null) {
+                item {
+                    CompactResumeCodeCard(
+                        latestCode = latestSavedCode,
+                        onResume = { onOpenSavedCode(latestSavedCode) },
+                        onOpenAll = onOpenSavedCodes
+                    )
+                }
             }
 
-            item { Spacer(Modifier.height(16.dp)) }
+            item { Spacer(Modifier.height(10.dp)) }
         }
     }
 }
 
 @Composable
-private fun AcademyHeaderCard(
-    doneLessonsCount: Int,
+private fun RoyalPlumHeroCarousel(
+    slides: List<HeroAnnouncementSlide>,
+    doneLessons: Int,
     totalLessons: Int,
-    overallProgress: Float,
-    isGuest: Boolean,
-    diplomaProfile: DiplomaStudent?,
-    gamificationSummary: GamificationSummary,
-    todayChallenge: DailyChallenge,
-    isTodayChallengeSolved: Boolean,
-    onOpenDailyChallenges: () -> Unit,
-    onOpenBadgesGallery: () -> Unit,
-    savedCodesCount: Int = 0,
-    onOpenSavedCodes: () -> Unit = {},
-    onOpenDartSandbox: () -> Unit = {},
-    onOpenLeaderboard: () -> Unit = {},
-    myLeaderboardRank: Int? = null,
-    weaknessProfile: StudentWeaknessProfile? = null,
-    reminderEnabled: Boolean = false,
-    onOpenAiChallenges: () -> Unit = {},
-    onOpenReminderSettings: () -> Unit = {},
-    onOpenDiplomaTab: () -> Unit
+    progressRatio: Float,
+    totalXp: Int,
+    streakDays: Int
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("academy_header_card"),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { menuExpanded = true }
-                            .heightIn(min = 48.dp)
-                            .padding(end = 4.dp)
-                            .testTag("header_gamification_menu_button")
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = RawajPlum
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Code,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.padding(10.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f, fill = false)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "أكاديمية Rawaj Dart",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowDown,
-                                        contentDescription = "قائمة النقاط والتحدي اليومي والشارات",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier
-                                            .padding(3.dp)
-                                            .size(16.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "منهج متدرج من الصفر حتى الاحتراف",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                        modifier = Modifier
-                            .widthIn(min = 276.dp, max = 336.dp)
-                            .testTag("header_gamification_dropdown")
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "نقاطك وسلسلة إنجازاتك",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                StatusBadge(
-                                    text = "${gamificationSummary.effectiveStreakDays} يوم Streak",
-                                    containerColor = RawajGoldContainer,
-                                    contentColor = RawajGold,
-                                    icon = Icons.Default.LocalFireDepartment
-                                )
-                                StatusBadge(
-                                    text = "${gamificationSummary.totalXp} XP",
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.primary,
-                                    icon = Icons.Default.Bolt
-                                )
-                                StatusBadge(
-                                    text = "${gamificationSummary.unlockedBadgesCount}/${gamificationSummary.totalBadgesCount} شارات",
-                                    containerColor = RawajSuccessContainer,
-                                    contentColor = RawajSuccess,
-                                    icon = Icons.Default.MilitaryTech
-                                )
-                            }
-                        }
-
-                        HorizontalDivider()
-
-                        DropdownMenuItem(
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "تحدي اليوم البرمجي • ${todayChallenge.difficultyAr}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (isTodayChallengeSolved) RawajSuccess else RawajGold,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = todayChallenge.titleAr,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = if (isTodayChallengeSolved) {
-                                            "تم الإنجاز ✓ • تصفح التحديات اليومية"
-                                        } else {
-                                            "اكسب +${todayChallenge.xpReward} XP وحافظ على سلسلتك"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            },
-                            leadingIcon = {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isTodayChallengeSolved) RawajSuccess else RawajGold
-                                ) {
-                                    Icon(
-                                        imageVector = if (isTodayChallengeSolved) Icons.Default.CheckCircle else Icons.Default.Star,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier
-                                            .padding(6.dp)
-                                            .size(18.dp)
-                                    )
-                                }
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onOpenDailyChallenges()
-                            },
-                            modifier = Modifier.testTag("menu_daily_challenge_item")
-                        )
-
-                        DropdownMenuItem(
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "معرض الشارات والإنجازات",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = "${gamificationSummary.unlockedBadgesCount} من ${gamificationSummary.totalBadgesCount} شارة مفتوحة",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            },
-                            leadingIcon = {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.EmojiEvents,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier
-                                            .padding(6.dp)
-                                            .size(18.dp)
-                                    )
-                                }
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onOpenBadgesGallery()
-                            },
-                            modifier = Modifier.testTag("menu_badges_gallery_item")
-                        )
-
-                        DropdownMenuItem(
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "لوحة المتصدرين والتحفيز",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = if (myLeaderboardRank != null) {
-                                            "مركزك الحالي #$myLeaderboardRank • شجّع زملاءك 👏"
-                                        } else {
-                                            "نافس طلاب الدبلوم بالـ XP والسلسلة"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            },
-                            leadingIcon = {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = RawajGoldContainer
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Leaderboard,
-                                        contentDescription = null,
-                                        tint = RawajGold,
-                                        modifier = Modifier
-                                            .padding(6.dp)
-                                            .size(18.dp)
-                                    )
-                                }
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onOpenLeaderboard()
-                            },
-                            modifier = Modifier.testTag("menu_leaderboard_item")
-                        )
-
-                        DropdownMenuItem(
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "سجل أكوادي وحلولي المحفوظة",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = if (savedCodesCount > 0) {
-                                            "$savedCodesCount أكواد محفوظة للمراجعة والمتابعة"
-                                        } else {
-                                            "تُحفظ أكوادك تلقائياً لمراجعتها لاحقاً"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            },
-                            leadingIcon = {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = RawajCyan.copy(alpha = 0.14f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.History,
-                                        contentDescription = null,
-                                        tint = RawajCyan,
-                                        modifier = Modifier
-                                            .padding(6.dp)
-                                            .size(18.dp)
-                                    )
-                                }
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onOpenSavedCodes()
-                            },
-                            modifier = Modifier.testTag("menu_saved_codes_item")
-                        )
-
-                        DropdownMenuItem(
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "مختبر Dart الحر",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = "جرّب واكتب أي كود Dart بحرية مع AI",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            },
-                            leadingIcon = {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = RawajPlum.copy(alpha = 0.14f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Terminal,
-                                        contentDescription = null,
-                                        tint = RawajPlum,
-                                        modifier = Modifier
-                                            .padding(6.dp)
-                                            .size(18.dp)
-                                    )
-                                }
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onOpenDartSandbox()
-                            },
-                            modifier = Modifier.testTag("menu_dart_sandbox_item")
-                        )
-
-                        DropdownMenuItem(
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "التنبيهات اليومية وحماية السلسلة",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = if (reminderEnabled) "مفعّلة يومياً لحماية الـ Streak ✓" else "فعّل التذكير قبل انتهاء اليوم",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (reminderEnabled) RawajSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            },
-                            leadingIcon = {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = RawajGoldContainer
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.NotificationsActive,
-                                        contentDescription = null,
-                                        tint = RawajGold,
-                                        modifier = Modifier
-                                            .padding(6.dp)
-                                            .size(18.dp)
-                                    )
-                                }
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onOpenReminderSettings()
-                            },
-                            modifier = Modifier.testTag("menu_reminder_settings_item")
-                        )
-                    }
-                }
-
-                Spacer(Modifier.width(8.dp))
-
-                when {
-                    isGuest -> Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier
-                            .clickable(onClick = onOpenDiplomaTab)
-                            .testTag("guest_status_pill")
-                    ) {
-                        Text(
-                            text = "زائر • سجل للدبلوم",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                        )
-                    }
-                    diplomaProfile != null -> ApprovalStatusBadge(status = diplomaProfile.statusEnum)
-                    else -> Surface(
-                        shape = RoundedCornerShape(50),
-                        color = RawajGoldContainer,
-                        modifier = Modifier.clickable(onClick = onOpenDiplomaTab)
-                    ) {
-                        Text(
-                            text = "أكمل تسجيل الدبلوم",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = RawajGold,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "التقدم العام ($doneLessonsCount من $totalLessons دروس)",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "${(overallProgress * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { overallProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(50)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onOpenLeaderboard,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("home_leaderboard_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Leaderboard,
-                        contentDescription = null,
-                        tint = RawajGold,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (myLeaderboardRank != null) "المتصدرون (#$myLeaderboardRank)" else "لوحة المتصدرين",
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                OutlinedButton(
-                    onClick = onOpenDailyChallenges,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("home_daily_challenge_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LocalFireDepartment,
-                        contentDescription = null,
-                        tint = if (isTodayChallengeSolved) RawajSuccess else RawajGold,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (isTodayChallengeSolved) "تحدي اليوم ✓" else "تحدي اليوم",
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AnnouncementsSliderSection(
-    slides: List<AnnouncementSlide>
-) {
-    val pagerState = rememberPagerState(pageCount = { slides.size })
-
-    LaunchedEffect(pagerState) {
-        while (true) {
-            delay(5000L)
-            if (!pagerState.isScrollInProgress && slides.isNotEmpty()) {
-                val nextPage = (pagerState.currentPage + 1) % slides.size
-                pagerState.animateScrollToPage(nextPage)
+    val pagerState = rememberPagerState(pageCount = { slides.size.coerceAtLeast(1) })
+    LaunchedEffect(slides.size) {
+        if (slides.size > 1) {
+            while (true) {
+                delay(6500)
+                val next = (pagerState.currentPage + 1) % slides.size
+                pagerState.animateScrollToPage(next)
             }
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("announcements_slider"),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Campaign,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                text = "إعلانات الأكاديمية",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
+    val progressPct = (progressRatio * 100).toInt()
+    val heroGradient = Brush.linearGradient(
+        colors = listOf(Color(0xFF530966), Color(0xFF430454), Color(0xFF2D003A))
+    )
 
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         HorizontalPager(
             state = pagerState,
-            pageSpacing = 12.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("home_hero_carousel")
         ) { page ->
             val slide = slides[page]
-            val clickModifier = if (slide.onAction != null) {
-                Modifier.clickable(onClick = slide.onAction)
-            } else {
-                Modifier
-            }
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(clickModifier)
-                    .testTag("announcement_slide_$page"),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = slide.gradientEnd)
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(176.dp)
+                        .background(heroGradient)
+                        .padding(horizontal = 20.dp, vertical = 20.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = slide.imageRes),
-                        contentDescription = slide.title,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .alpha(0.30f),
-                        contentScale = ContentScale.Crop
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        slide.gradientStart.copy(alpha = 0.90f),
-                                        slide.gradientEnd.copy(alpha = 0.96f)
-                                    )
-                                )
-                            )
-                    )
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        // Top Row: Rounded Translucent Icon Square (start/right in RTL) + Slide Tag & Title
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.White.copy(alpha = 0.18f)
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color.White.copy(alpha = 0.14f),
+                                modifier = Modifier.size(54.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
+                                Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = slide.icon,
                                         contentDescription = null,
                                         tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = slide.tag,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White
+                                        modifier = Modifier.size(28.dp)
                                     )
                                 }
                             }
-                            Text(
-                                text = "${page + 1} / ${slides.size}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.78f)
-                            )
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = slide.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = slide.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.88f),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        if (slide.ctaLabel.isNotBlank()) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = Color.White
+                                Text(
+                                    text = slide.tag,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color(0xFFFCD34D),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = slide.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        // Middle Translucent Progress Pill (mirrors the sleek glass bar in the mockup)
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White.copy(alpha = 0.13f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    Text(
+                                        text = "إنجازك العام: $doneLessons / $totalLessons درس • $totalXp XP",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color.White.copy(alpha = 0.92f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = if (streakDays > 0) "🔥 $streakDays يوم • $progressPct%" else "$progressPct%",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color(0xFFFCD34D),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { progressRatio },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(50)),
+                                    color = Color(0xFFFCD34D),
+                                    trackColor = Color.White.copy(alpha = 0.20f)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = slide.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.86f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        // Bottom Dual Action Pills (Solid White + Translucent Plum Glass — exact mockup layout)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Button(
+                                onClick = slide.onPrimary,
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White,
+                                    contentColor = RawajPlumDeep
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("hero_primary_cta_${slide.id}")
+                            ) {
+                                Text(
+                                    text = slide.primaryLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Surface(
+                                onClick = slide.onSecondary,
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color.White.copy(alpha = 0.16f),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("hero_secondary_cta_${slide.id}")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                                ) {
+                                    Text(
+                                        text = slide.secondaryLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (slides.size > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(slides.size) { idx ->
+                    val active = pagerState.currentPage == idx
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(6.dp)
+                            .width(if (active) 22.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (active) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                            )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiplomaEmblemGridCard(
+    tile: AcademyTileItem.DiplomaTile,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val progress = if (tile.totalLessons > 0) tile.doneLessons.toFloat() / tile.totalLessons else 0f
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp, pressedElevation = 2.dp),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.14f)),
+        modifier = modifier.testTag(tile.testTagName)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.22f),
+                contentAlignment = Alignment.Center
+            ) {
+                AppAssetImage(
+                    assetPath = tile.track.assetImagePath(),
+                    contentDescription = tile.track.titleAr,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(2.dp)
+                )
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = tile.primaryTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tile.secondarySubtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (tile.doneLessons > 0) {
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth(0.75f)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = if (tile.doneLessons >= tile.totalLessons) RawajSuccess else tile.track.accentColor(),
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebCabinGridCard(
+    tile: AcademyTileItem.WebCabinTile,
+    modifier: Modifier = Modifier
+) {
+    val progress = if (tile.totalLessons > 0) tile.doneLessons.toFloat() / tile.totalLessons else 0f
+    val cabinGradient = Brush.linearGradient(
+        colors = listOf(Color(0xFFF6ECFA), Color(0xFFECE2F5))
+    )
+    Card(
+        onClick = tile.onClick,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp, pressedElevation = 2.dp),
+        border = BorderStroke(1.2.dp, RawajPlum.copy(alpha = 0.28f)),
+        modifier = modifier.testTag(tile.testTagName)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Cabin visual preview grouping the 4 web emblems (HTML, CSS, Bootstrap, JS) in a clean 2x2 grid
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.22f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(cabinGradient)
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    WebProgrammingTracks.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth(0.76f)
+                                .weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            pair.forEach { webTrack ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color.White,
+                                    shadowElevation = 1.dp,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
+                                    AppAssetImage(
+                                        assetPath = webTrack.assetImagePath(),
+                                        contentDescription = webTrack.titleAr,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(1.5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = RawajPlumDeep
+                    ) {
+                        Text(
+                            text = "كبينة • 4 دبلومات",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = tile.primaryTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tile.secondarySubtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (tile.doneLessons > 0) {
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth(0.75f)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = if (tile.doneLessons >= tile.totalLessons) RawajSuccess else RawajPlum,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SymbolsCabinGridCard(
+    tile: AcademyTileItem.SymbolsCabinTile,
+    modifier: Modifier = Modifier
+) {
+    val codeBgGradient = Brush.linearGradient(
+        colors = listOf(Color(0xFF280B38), Color(0xFF430959))
+    )
+    val previewPairs = remember {
+        listOf(
+            listOf("{ }", "< >"),
+            listOf("=>", ":=")
+        )
+    }
+    Card(
+        onClick = tile.onClick,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp, pressedElevation = 2.dp),
+        border = BorderStroke(1.2.dp, RawajPlum.copy(alpha = 0.28f)),
+        modifier = modifier.testTag(tile.testTagName)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.22f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(codeBgGradient)
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        previewPairs.forEach { pair ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.84f)
+                                    .weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                pair.forEach { sym ->
+                                    Surface(
+                                        shape = RoundedCornerShape(7.dp),
+                                        color = Color.White.copy(alpha = 0.14f),
+                                        border = BorderStroke(0.6.dp, Color.White.copy(alpha = 0.22f)),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
                                     ) {
-                                        Text(
-                                            text = slide.ctaLabel,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = slide.gradientEnd,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                            contentDescription = null,
-                                            tint = slide.gradientEnd,
-                                            modifier = Modifier.size(14.dp)
-                                        )
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = sym,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = RawajGold,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-            }
-        }
-
-        // Slider Indicators
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(slides.size) { index ->
-                val selected = pagerState.currentPage == index
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .height(7.dp)
-                        .width(if (selected) 22.dp else 7.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                            }
-                        )
-                        .animateContentSize()
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LevelCabinCard(
-    level: LevelId,
-    isUnlocked: Boolean,
-    doneCount: Int,
-    totalCount: Int,
-    projectDone: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val accentColor = when (level) {
-        LevelId.BEGINNER -> MaterialTheme.colorScheme.primary
-        LevelId.INTERMEDIATE -> RawajCyan
-        LevelId.ADVANCED -> RawajPlumVibrant
-    }
-    val levelCompleted = doneCount >= totalCount && projectDone
-    val progress = if (totalCount > 0) doneCount.toFloat() / totalCount else 0f
-
-    Card(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .testTag("cabin_level_${level.id}"),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isUnlocked) {
-                MaterialTheme.colorScheme.surface
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-            }
-        ),
-        border = BorderStroke(
-            width = 1.2.dp,
-            color = when {
-                levelCompleted -> RawajSuccess.copy(alpha = 0.55f)
-                isUnlocked -> accentColor.copy(alpha = 0.42f)
-                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-            }
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isUnlocked) 2.dp else 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isUnlocked) accentColor.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Icon(
-                            imageVector = when {
-                                levelCompleted -> Icons.Default.CheckCircle
-                                isUnlocked -> Icons.Default.Layers
-                                else -> Icons.Default.Lock
-                            },
-                            contentDescription = null,
-                            tint = when {
-                                levelCompleted -> RawajSuccess
-                                isUnlocked -> accentColor
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier
-                                .padding(9.dp)
-                                .size(20.dp)
-                        )
-                    }
-
-                    LockChip(isUnlocked = isUnlocked, isCompleted = levelCompleted)
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = level.badgeLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isUnlocked) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = level.titleAr,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = level.subtitleAr,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        shape = RoundedCornerShape(50),
+                        color = RawajGold
                     ) {
                         Text(
-                            text = "$doneCount/$totalCount دروس",
+                            text = "كبينة • ${tile.sectionsCount} دبلومات",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = if (projectDone) "مشروع منجز ✓" else "+ مشروع عملي",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (projectDone) RawajSuccess else accentColor
+                            fontWeight = FontWeight.ExtraBold,
+                            color = RawajPlumDeep,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                         )
                     }
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(50)),
-                        color = if (levelCompleted) RawajSuccess else accentColor,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (isUnlocked) "دخول المستوى" else "استعراض الخطة",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isUnlocked) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = if (isUnlocked) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CapstoneCabinCard(
-    project: PracticalProjectSpec,
-    isUnlocked: Boolean,
-    isCompleted: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val goldColor = MaterialTheme.colorScheme.tertiary
-    val goldContainer = MaterialTheme.colorScheme.tertiaryContainer
-    Card(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .testTag("cabin_capstone"),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = goldContainer.copy(alpha = if (isUnlocked) 0.92f else 0.55f)
-        ),
-        border = BorderStroke(1.2.dp, goldColor.copy(alpha = 0.65f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = goldColor.copy(alpha = 0.18f)
-                    ) {
-                        Icon(
-                            imageVector = if (isUnlocked) Icons.Default.EmojiEvents else Icons.Default.RocketLaunch,
-                            contentDescription = null,
-                            tint = goldColor,
-                            modifier = Modifier
-                                .padding(9.dp)
-                                .size(20.dp)
-                        )
-                    }
-                    LockChip(isUnlocked = isUnlocked, isCompleted = isCompleted)
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "التخرج النهائي",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = goldColor,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = project.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = project.summary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(6.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = if (isUnlocked) "فتح مشروع التخرج" else "مغلق حتى الإتمام",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = goldColor,
-                    fontWeight = FontWeight.Bold
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = goldColor,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrainerFeedbackHomeBanner(
-    reviewedCodes: List<SavedStudentCode>,
-    onOpenSubmission: (SavedStudentCode) -> Unit,
-    onOpenAllSavedCodes: () -> Unit
-) {
-    val latestReviewed = reviewedCodes.first()
-    val cat = SavedCodeCategory.fromRaw(latestReviewed.category)
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home_trainer_feedback_banner"),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = RawajGoldContainer.copy(alpha = 0.78f)),
-        border = BorderStroke(1.2.dp, RawajGold.copy(alpha = 0.55f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = RawajGold.copy(alpha = 0.18f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.RateReview,
-                            contentDescription = null,
-                            tint = RawajGold,
-                            modifier = Modifier
-                                .padding(7.dp)
-                                .size(18.dp)
-                        )
-                    }
-                    Text(
-                        text = if (reviewedCodes.size == 1) {
-                            "ملاحظة جديدة من المدرب"
-                        } else {
-                            "${reviewedCodes.size} ملاحظات من المدرب على أكوادك"
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        color = RawajGold,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                StatusBadge(
-                    text = cat.labelAr,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = RawajGold
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = latestReviewed.titleAr.ifBlank { latestReviewed.targetId },
-                    style = MaterialTheme.typography.labelLarge,
+                    text = tile.primaryTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = latestReviewed.adminNote,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    text = tile.secondarySubtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Button(
-                    onClick = { onOpenSubmission(latestReviewed) },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("home_open_latest_feedback_button")
-                ) {
-                    Text("مراجعة الكود والملاحظة")
-                }
-
-                OutlinedButton(
-                    onClick = onOpenAllSavedCodes,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("home_view_all_feedback_button")
-                ) {
-                    Text("السجل (${reviewedCodes.size})")
-                }
             }
         }
     }
 }
 
 @Composable
-private fun QuickResumeCodeCard(
-    latestCode: SavedStudentCode,
-    onResumeCode: () -> Unit,
-    onOpenSavedCodes: () -> Unit
+private fun FeatureImageGridCard(
+    tile: AcademyTileItem.FeatureImageTile,
+    modifier: Modifier = Modifier
 ) {
-    val cat = SavedCodeCategory.fromRaw(latestCode.category)
-
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home_quick_resume_card"),
-        shape = RoundedCornerShape(20.dp),
+        onClick = tile.onClick,
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            1.dp,
-            if (latestCode.passed) RawajSuccess.copy(alpha = 0.42f) else RawajCyan.copy(alpha = 0.35f)
-        )
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp, pressedElevation = 2.dp),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.14f)),
+        modifier = modifier.testTag(tile.testTagName)
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.28f),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                AppAssetImage(
+                    assetPath = tile.assetPath,
+                    contentDescription = tile.primaryTitle,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(6.dp)
+                )
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = tile.primaryTitle,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tile.secondarySubtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureIconGridCard(
+    tile: AcademyTileItem.FeatureIconTile,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = tile.onClick,
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp, pressedElevation = 2.dp),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.14f)),
+        modifier = modifier.testTag(tile.testTagName)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.28f),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = tile.badgeBg,
+                    modifier = Modifier.size(56.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = RawajCyanContainer
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = null,
-                            tint = RawajCyan,
-                            modifier = Modifier
-                                .padding(7.dp)
-                                .size(18.dp)
+                            imageVector = tile.icon,
+                            contentDescription = tile.primaryTitle,
+                            tint = tile.iconTint,
+                            modifier = Modifier.size(30.dp)
                         )
                     }
-                    Text(
-                        text = "متابعة آخر كود كتبته",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatusBadge(
-                        text = cat.labelAr,
-                        containerColor = RawajCyanContainer,
-                        contentColor = RawajCyan
-                    )
-                    StatusBadge(
-                        text = if (latestCode.passed) "معتمد ✓" else "مسودة",
-                        containerColor = if (latestCode.passed) RawajSuccessContainer else RawajGoldContainer,
-                        contentColor = if (latestCode.passed) RawajSuccess else RawajGold
-                    )
                 }
             }
 
-            Text(
-                text = latestCode.titleAr.ifBlank { latestCode.targetId },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Spacer(Modifier.height(4.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Button(
-                    onClick = onResumeCode,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("home_quick_resume_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text("متابعة التحرير")
-                }
-
-                OutlinedButton(
-                    onClick = onOpenSavedCodes,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("home_open_saved_codes_button")
-                ) {
-                    Text("سجل الأكواد")
-                }
+                Text(
+                    text = tile.primaryTitle,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tile.secondarySubtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun CompactTrainerFeedbackCard(
+    reviewedCode: SavedStudentCode,
+    totalCount: Int,
+    onOpen: () -> Unit,
+    onOpenAll: () -> Unit
+) {
+    Card(
+        onClick = onOpen,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, RawajGold.copy(alpha = 0.45f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("home_trainer_feedback_banner")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = RawajGold.copy(alpha = 0.16f)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.RateReview,
+                    contentDescription = null,
+                    tint = RawajGold,
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .size(20.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "ملاحظة من المدرب ($totalCount) • ${reviewedCode.titleAr}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = reviewedCode.adminNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onOpenAll)
+            ) {
+                Text(
+                    text = "السجل",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactResumeCodeCard(
+    latestCode: SavedStudentCode,
+    onResume: () -> Unit,
+    onOpenAll: () -> Unit
+) {
+    Card(
+        onClick = onResume,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("home_quick_resume_code_card")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Icon(
+                    imageVector = Icons.Default.History,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .size(20.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "متابعة آخر تطبيق عملي",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = latestCode.titleAr,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = "فتح آخر كود",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .size(20.dp)
+                    .clickable(onClick = onOpenAll)
+            )
         }
     }
 }

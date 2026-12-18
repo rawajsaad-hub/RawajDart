@@ -280,6 +280,81 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["year", "nextSequence", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Direct student-to-admin academic support, project review, certificate, or technical help ticket with admin reply tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentUsername": { "type": "string" },
+        "category": { "type": "string", "enum": ["academic", "project_review", "certificate", "technical"] },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "answered", "closed"] },
+        "adminReply": { "type": "string" },
+        "repliedBy": { "type": "string" },
+        "studentFollowUp": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "repliedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "studentName", "studentUsername", "category",
+        "subject", "message", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "AcademyWorkshop": {
+      "title": "AcademyWorkshop",
+      "description": "Admin-managed live coding workshop, office hours, or academy event with real-time seat capacity and RSVP count.",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "instructorName": { "type": "string" },
+        "track": { "type": "string", "enum": ["dart", "flutter", "career", "general"] },
+        "scheduleLabel": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "maxSeats": { "type": "integer" },
+        "attendeesCount": { "type": "integer" },
+        "meetingUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["upcoming", "live", "completed"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "createdBy", "title", "description", "instructorName", "track",
+        "scheduleLabel", "durationMinutes", "maxSeats", "attendeesCount",
+        "meetingUrl", "status", "active", "createdAt", "updatedAt"
+      ]
+    },
+    "WorkshopRegistration": {
+      "title": "WorkshopRegistration",
+      "description": "Atomic per-student seat reservation marker stored under academy_workshops/{workshopId}/registrations/{regUserId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentUsername": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "studentUsername", "createdAt"]
+    },
+    "DiplomaTrackAccessConfig": {
+      "title": "DiplomaTrackAccessConfig",
+      "description": "Admin-controlled per-diploma unrestricted access toggle.",
+      "type": "object",
+      "properties": {
+        "trackId": { "type": "string", "enum": ["dart", "flutter", "html", "css", "javascript", "kotlin"] },
+        "unrestricted": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackId", "unrestricted", "updatedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -338,6 +413,22 @@
     "/registration_counters/{counterId}": {
       "schema": { "$ref": "#/entities/RegistrationCounter" },
       "description": "Annual atomic counters for sequential unique username generation."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Direct academic support and Q&A tickets between students and academy administrators."
+    },
+    "/academy_workshops/{workshopId}": {
+      "schema": { "$ref": "#/entities/AcademyWorkshop" },
+      "description": "Live workshops, bootcamps, and office hours published by academy administrators."
+    },
+    "/academy_workshops/{workshopId}/registrations/{regUserId}": {
+      "schema": { "$ref": "#/entities/WorkshopRegistration" },
+      "description": "Per-student seat reservations for live academy workshops."
+    },
+    "/track_access_configs/{trackId}": {
+      "schema": { "$ref": "#/entities/DiplomaTrackAccessConfig" },
+      "description": "Admin toggle to open or close full unrestricted access to each diploma track."
     }
   }
 }

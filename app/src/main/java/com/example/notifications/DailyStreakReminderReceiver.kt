@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.example.data.curriculum.DartAssessments
+import com.example.data.curriculum.FlashcardDeck
+import com.example.data.curriculum.SpacedRepetitionEngine
 import com.example.data.curriculum.StreakCalculator
 import com.example.data.local.LocalProgressStore
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +39,7 @@ class DailyStreakReminderReceiver : BroadcastReceiver() {
                     DailyReminderScheduler.ACTION_STREAK_RESCUE -> {
                         val isRescue = action == DailyReminderScheduler.ACTION_STREAK_RESCUE
                         val progress = store.progressFlow.first()
+                        val flashcardReviews = store.flashcardReviewsFlow.first()
                         val todayDay = StreakCalculator.localEpochDay()
                         val effectiveStreak = StreakCalculator.effectiveStreak(
                             storedStreak = progress.streakDays,
@@ -47,12 +50,17 @@ class DailyStreakReminderReceiver : BroadcastReceiver() {
                             progress.lastActivityEpochDay > 0L
                         val todayChallengeId = DartAssessments.challengeForDay(epochDay = todayDay).id
                         val isTodayChallengeSolved = todayChallengeId in progress.completedChallenges
+                        val dueFlashcardsCount = FlashcardDeck.allCards.count { card ->
+                            SpacedRepetitionEngine.isDueToday(flashcardReviews[card.id], todayDay)
+                        }
 
                         val copy = DailyReminderScheduler.buildNotificationContent(
                             effectiveStreakDays = effectiveStreak,
                             isActiveToday = isActiveToday,
                             isTodayChallengeSolved = isTodayChallengeSolved,
-                            isRescueReminder = isRescue
+                            isRescueReminder = isRescue,
+                            dueFlashcardsCount = dueFlashcardsCount,
+                            flashcardsAlertEnabled = settings.flashcardsAlertEnabled
                         )
                         if (copy != null) {
                             DailyReminderScheduler.postNotification(

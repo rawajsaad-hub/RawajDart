@@ -8,19 +8,73 @@ enum class DiplomaTrack(
     val id: String,
     val titleAr: String,
     val shortTitleAr: String,
-    val subtitleAr: String
+    val subtitleAr: String,
+    val cardTitleEn: String,
+    val cardSubtitleAr: String
 ) {
     DART(
         id = "dart",
         titleAr = "دبلوم لغة Dart",
         shortTitleAr = "دبلوم Dart",
-        subtitleAr = "المرحلة الأولى • تأسيس لغة البرمجة Dart من الصفر حتى الاحتراف"
+        subtitleAr = "المرحلة الأولى • تأسيس لغة البرمجة Dart من الصفر حتى الاحتراف",
+        cardTitleEn = "Dart",
+        cardSubtitleAr = "دارت"
     ),
     FLUTTER(
         id = "flutter",
         titleAr = "دبلوم تعلم Flutter",
         shortTitleAr = "دبلوم Flutter",
-        subtitleAr = "المرحلة الثانية • بناء تطبيقات الموبايل الاحترافية بجميع المستويات"
+        subtitleAr = "المرحلة الثانية • بناء تطبيقات الموبايل الاحترافية بجميع المستويات",
+        cardTitleEn = "Flutter",
+        cardSubtitleAr = "فلاتر"
+    ),
+    HTML(
+        id = "html",
+        titleAr = "دبلوم لغة HTML5",
+        shortTitleAr = "دبلوم HTML",
+        subtitleAr = "هيكلة صفحات الويب الحديثة، العناصر الدلالية والنماذج التفاعلية",
+        cardTitleEn = "HTML",
+        cardSubtitleAr = "إتش تي إم إل"
+    ),
+    CSS(
+        id = "css",
+        titleAr = "دبلوم تصميم CSS3",
+        shortTitleAr = "دبلوم CSS",
+        subtitleAr = "تصميم واجهات الويب المتجاوبة بـ Flexbox و Grid والأنيميشن",
+        cardTitleEn = "CSS",
+        cardSubtitleAr = "سي إس إس"
+    ),
+    BOOTSTRAP(
+        id = "bootstrap",
+        titleAr = "دبلوم إطار Bootstrap 5",
+        shortTitleAr = "دبلوم Bootstrap",
+        subtitleAr = "تصميم واجهات الويب المتجاوبة السريعة بـ Bootstrap 5 ونظام الشبكة والمكونات التفاعلية و RTL",
+        cardTitleEn = "Bootstrap",
+        cardSubtitleAr = "بوتستراب 5"
+    ),
+    JAVASCRIPT(
+        id = "javascript",
+        titleAr = "دبلوم لغة JavaScript",
+        shortTitleAr = "دبلوم JavaScript",
+        subtitleAr = "تفاعلية الويب، DOM، ES6+ والبرمجة غير المتزامنة والواجهات البرمجية",
+        cardTitleEn = "JavaScript",
+        cardSubtitleAr = "جافا سكريبت"
+    ),
+    KOTLIN(
+        id = "kotlin",
+        titleAr = "دبلوم لغة Kotlin",
+        shortTitleAr = "دبلوم Kotlin",
+        subtitleAr = "لغة تطوير أندرويد الرسمية: Null Safety، OOP و Coroutines",
+        cardTitleEn = "Kotlin",
+        cardSubtitleAr = "كوتلن"
+    ),
+    PYTHON(
+        id = "python",
+        titleAr = "دبلوم لغة Python الاحترافي",
+        shortTitleAr = "دبلوم Python",
+        subtitleAr = "من الأساسيات والهياكل والملفات حتى OOP و AsyncIO و FastAPI وتحليل البيانات والأمن",
+        cardTitleEn = "Python",
+        cardSubtitleAr = "بايثون"
     )
 }
 
@@ -64,11 +118,71 @@ enum class LevelId(
     fun subtitleForTrack(track: DiplomaTrack): String = when (track) {
         DiplomaTrack.DART -> subtitleAr
         DiplomaTrack.FLUTTER -> flutterSubtitleAr
+        DiplomaTrack.HTML -> when (this) {
+            BEGINNER -> "هيكل مستند HTML5، العناوين، الروابط، الصور والقوائم"
+            INTERMEDIATE -> "النماذج التفاعلية، الجداول، والتحقق من المدخلات"
+            ADVANCED -> "الوسوم الدلالية Semantic HTML، الوسائط، SEO وإمكانية الوصول"
+        }
+        DiplomaTrack.CSS -> when (this) {
+            BEGINNER -> "المحددات، الألوان، الخطوط ونموذج الصندوق Box Model"
+            INTERMEDIATE -> "التخطيط المرن Flexbox، الشبكة Grid والتصميم المتجاوب"
+            ADVANCED -> "المتغيرات CSS Variables، التحويلات، الأنيميشن والمعمارية"
+        }
+        DiplomaTrack.BOOTSTRAP -> when (this) {
+            BEGINNER -> "تثبيت RTL، الحاويات، نظام الشبكة 12 عموداً، التباعد، الجداول والبطاقات"
+            INTERMEDIATE -> "شريط التنقل Navbar، النماذج والتحقق، Flexbox، Modals، Offcanvas والتبويبات"
+            ADVANCED -> "تخصيص Sass ومتغيرات CSS، الوضع الليلي، JS API، CSS Grid ولوحات التحكم والأداء"
+        }
+        DiplomaTrack.JAVASCRIPT -> when (this) {
+            BEGINNER -> "المتغيرات، الدوال، المصفوفات والتحكم بالتدفق في ES6+"
+            INTERMEDIATE -> "التعامل مع DOM، الأحداث Events، والتخزين المحلي JSON"
+            ADVANCED -> "Promises، Async/Await، Fetch API وبناء التطبيقات الحديثة"
+        }
+        DiplomaTrack.KOTLIN -> when (this) {
+            BEGINNER -> "بنية Kotlin، المتغيرات val/var، الأمان ضد null والدوال"
+            INTERMEDIATE -> "الأصناف Data Classes، Sealed Classes، المجموعات واللامبدا"
+            ADVANCED -> "Coroutines، Flow، الدوال الامتدادية وتجهيز تطبيقات أندرويد"
+        }
+        DiplomaTrack.PYTHON -> when (this) {
+            BEGINNER -> "PEP 8، أنواع البيانات، match/case، الحلقات، القوائم، القواميس، الدوال، الملفات والاستثناءات"
+            INTERMEDIATE -> "OOP، الوراثة و Protocol، Dataclasses، المولّدات، المزخرفات، Type Hints، Regex و SQLite"
+            ADVANCED -> "AsyncIO، التوازي و GIL، واجهات FastAPI، اختبارات pytest، تحليل البيانات، الأمن والأداء"
+        }
     }
 
     fun badgeForTrack(track: DiplomaTrack): String = when (track) {
         DiplomaTrack.DART -> badgeLabel
         DiplomaTrack.FLUTTER -> flutterBadgeLabel
+        DiplomaTrack.HTML -> when (this) {
+            BEGINNER -> "الهيكلة والوسوم"
+            INTERMEDIATE -> "النماذج والجداول"
+            ADVANCED -> "الدلالية و SEO"
+        }
+        DiplomaTrack.CSS -> when (this) {
+            BEGINNER -> "التنسيق والصندوق"
+            INTERMEDIATE -> "Flexbox & Grid"
+            ADVANCED -> "الأنيميشن والتجاوب"
+        }
+        DiplomaTrack.BOOTSTRAP -> when (this) {
+            BEGINNER -> "الشبكة و RTL"
+            INTERMEDIATE -> "المكونات والنماذج"
+            ADVANCED -> "Sass والثيمات و JS API"
+        }
+        DiplomaTrack.JAVASCRIPT -> when (this) {
+            BEGINNER -> "أساسيات ES6+"
+            INTERMEDIATE -> "DOM والأحداث"
+            ADVANCED -> "Async و APIs"
+        }
+        DiplomaTrack.KOTLIN -> when (this) {
+            BEGINNER -> "الأساسيات و Null Safety"
+            INTERMEDIATE -> "OOP و Data Classes"
+            ADVANCED -> "Coroutines و Flow"
+        }
+        DiplomaTrack.PYTHON -> when (this) {
+            BEGINNER -> "الأساسيات والهياكل"
+            INTERMEDIATE -> "OOP والمولّدات و SQLite"
+            ADVANCED -> "AsyncIO و APIs والبيانات"
+        }
     }
 }
 
@@ -127,8 +241,10 @@ object CurriculumGate {
         completedProjects: Set<String>,
         lessonsByLevel: Map<LevelId, List<DartLesson>>,
         levelProjects: Map<LevelId, PracticalProjectSpec>,
-        prerequisiteUnlocked: Boolean = true
+        prerequisiteUnlocked: Boolean = true,
+        adminBypass: Boolean = false
     ): Boolean {
+        if (adminBypass) return true
         if (!prerequisiteUnlocked) return false
         return when (level) {
             LevelId.BEGINNER -> true
@@ -158,8 +274,10 @@ object CurriculumGate {
         completedProjects: Set<String>,
         lessonsByLevel: Map<LevelId, List<DartLesson>>,
         levelProjects: Map<LevelId, PracticalProjectSpec>,
-        prerequisiteUnlocked: Boolean = true
+        prerequisiteUnlocked: Boolean = true,
+        adminBypass: Boolean = false
     ): Boolean {
+        if (adminBypass) return true
         if (!isLevelUnlocked(
                 level = lesson.levelId,
                 completedLessons = completedLessons,
@@ -184,8 +302,10 @@ object CurriculumGate {
         completedProjects: Set<String>,
         lessonsByLevel: Map<LevelId, List<DartLesson>>,
         levelProjects: Map<LevelId, PracticalProjectSpec>,
-        prerequisiteUnlocked: Boolean = true
+        prerequisiteUnlocked: Boolean = true,
+        adminBypass: Boolean = false
     ): Boolean {
+        if (adminBypass) return true
         if (!isLevelUnlocked(
                 level = level,
                 completedLessons = completedLessons,
@@ -205,8 +325,10 @@ object CurriculumGate {
         completedProjects: Set<String>,
         lessonsByLevel: Map<LevelId, List<DartLesson>>,
         levelProjects: Map<LevelId, PracticalProjectSpec>,
-        prerequisiteUnlocked: Boolean = true
+        prerequisiteUnlocked: Boolean = true,
+        adminBypass: Boolean = false
     ): Boolean {
+        if (adminBypass) return true
         if (!prerequisiteUnlocked) return false
         val advLessonsDone = lessonsByLevel[LevelId.ADVANCED].orEmpty().all { it.id in completedLessons }
         val advProjectId = levelProjects[LevelId.ADVANCED]?.id

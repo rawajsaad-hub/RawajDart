@@ -109,6 +109,7 @@ fun LevelDetailScreen(
     levelQuizzes: Map<LevelId, LevelAssessmentQuiz> = DartAssessments.levelQuizzes,
     track: DiplomaTrack = DiplomaTrack.DART,
     prerequisiteUnlocked: Boolean = true,
+    adminBypass: Boolean = false,
     onBack: () -> Unit,
     onOpenLesson: (DartLesson) -> Unit,
     onOpenProjectSpec: (PracticalProjectSpec) -> Unit,
@@ -131,7 +132,8 @@ fun LevelDetailScreen(
         completedProjects = completedProjects,
         lessonsByLevel = lessonsByLevel,
         levelProjects = levelProjects,
-        prerequisiteUnlocked = prerequisiteUnlocked
+        prerequisiteUnlocked = prerequisiteUnlocked,
+        adminBypass = adminBypass
     )
     val levelLessons = lessonsByLevel[level].orEmpty().sortedBy { it.orderInLevel }
     val doneInLevel = levelLessons.count { it.id in completedLessons }
@@ -142,7 +144,8 @@ fun LevelDetailScreen(
         completedProjects = completedProjects,
         lessonsByLevel = lessonsByLevel,
         levelProjects = levelProjects,
-        prerequisiteUnlocked = prerequisiteUnlocked
+        prerequisiteUnlocked = prerequisiteUnlocked,
+        adminBypass = adminBypass
     )
     val isProjectDone = levelProject?.id?.let { it in completedProjects } == true
     val levelQuiz = levelQuizzes[level]
@@ -348,7 +351,8 @@ fun LevelDetailScreen(
                         completedProjects = completedProjects,
                         lessonsByLevel = lessonsByLevel,
                         levelProjects = levelProjects,
-                        prerequisiteUnlocked = prerequisiteUnlocked
+                        prerequisiteUnlocked = prerequisiteUnlocked,
+                        adminBypass = adminBypass
                     )
                     val lessonSaved = savedCodes[
                         SavedStudentCode.buildEntryId(SavedCodeCategory.LESSON.raw, lesson.id)

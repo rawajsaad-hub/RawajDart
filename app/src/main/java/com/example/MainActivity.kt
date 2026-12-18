@@ -7,7 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +38,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -55,6 +61,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -77,6 +84,7 @@ import com.example.data.curriculum.LeaderboardRankingEngine
 import com.example.data.curriculum.LeaderboardSortMode
 import com.example.data.curriculum.LevelAssessmentQuiz
 import com.example.data.curriculum.LevelId
+import com.example.data.curriculum.MultiTrackCurriculum
 import com.example.data.curriculum.PracticalProjectSpec
 import com.example.data.curriculum.SpacedRepetitionEngine
 import com.example.data.curriculum.StreakCalculator
@@ -94,11 +102,14 @@ import com.example.data.model.UiState
 import com.example.data.registration.AcademicTranscriptEngine
 import com.example.data.tutor.TutorLessonContext
 import com.example.data.tutor.TutorStudentSnapshot
+import com.example.notifications.AcademyNotificationsEngine
 import com.example.notifications.DailyReminderScheduler
+import com.example.notifications.NotificationActionTarget
 import com.example.ui.components.BadgesGallerySheet
 import com.example.ui.components.DailyReminderSettingsSheet
 import com.example.ui.components.RawajAppHeader
 import com.example.ui.student.AcademyHomeScreen
+import com.example.ui.student.AcademyWorkshopsScreen
 import com.example.ui.student.AiPersonalizedChallengesScreen
 import com.example.ui.student.AiTutorScreen
 import com.example.ui.student.CurriculumSearchScreen
@@ -106,6 +117,9 @@ import com.example.ui.student.DailyChallengesScreen
 import com.example.ui.student.DartSandboxScreen
 import com.example.ui.student.DiplomaCertificateScreen
 import com.example.ui.student.DiplomaPortalScreen
+import com.example.ui.student.DiplomaTrackHubScreen
+import com.example.ui.student.ProgrammingSymbolsCabinScreen
+import com.example.ui.student.WebProgrammingCabinScreen
 import com.example.ui.student.StudentIdCardScreen
 import com.example.ui.student.StudentPortfolioScreen
 import com.example.ui.student.FlashcardsReviewScreen
@@ -117,13 +131,16 @@ import com.example.ui.student.LevelDetailScreen
 import com.example.ui.student.LevelProjectScreen
 import com.example.ui.student.LevelQuizScreen
 import com.example.ui.student.MoreMenuBottomSheet
+import com.example.ui.student.NotificationsInboxScreen
 import com.example.ui.student.ProjectsBoardScreen
 import com.example.ui.student.SavedCodeHistoryScreen
+import com.example.ui.student.StudentSupportScreen
 import com.example.ui.student.StudentViewModel
 import com.example.ui.student.StudyNotesAndAnalyticsScreen
 import com.example.ui.student.StudyPlannerFocusScreen
 import com.example.ui.theme.RawajDartTheme
 import com.example.ui.theme.RawajGold
+import com.example.ui.theme.RawajPlumDeep
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -246,6 +263,9 @@ private fun RawajMainScaffold(
     onOpenAdminPortal: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showWebProgrammingCabin by remember { mutableStateOf(false) }
+    var showProgrammingSymbolsCabin by remember { mutableStateOf(false) }
+    var activeDiplomaHubTrack by remember { mutableStateOf<DiplomaTrack?>(null) }
     var activeLevel by remember { mutableStateOf<LevelId?>(null) }
     var activeLevelTrack by remember { mutableStateOf(DiplomaTrack.DART) }
     var activeLesson by remember { mutableStateOf<DartLesson?>(null) }
@@ -279,6 +299,10 @@ private fun RawajMainScaffold(
     var prefillProjectCodeForBoard by remember { mutableStateOf<String?>(null) }
     var showStudentIdCard by remember { mutableStateOf(false) }
     var showStudentPortfolio by remember { mutableStateOf(false) }
+    var showNotificationsInbox by remember { mutableStateOf(false) }
+    var initialNotificationsTab by remember { mutableIntStateOf(0) }
+    var showSupportCenter by remember { mutableStateOf(false) }
+    var showWorkshops by remember { mutableStateOf(false) }
 
     val completedLessons by viewModel.completedLessons.collectAsStateWithLifecycle()
     val completedProjects by viewModel.completedProjects.collectAsStateWithLifecycle()
@@ -287,6 +311,7 @@ private fun RawajMainScaffold(
     val aiChallenges by viewModel.aiChallengesState.collectAsStateWithLifecycle()
     val weaknessProfile by viewModel.weaknessProfileState.collectAsStateWithLifecycle()
     val reminderSettings by viewModel.reminderSettingsState.collectAsStateWithLifecycle()
+    val readNotificationIds by viewModel.readNotificationIdsState.collectAsStateWithLifecycle()
     val interviewProgress by viewModel.interviewProgressState.collectAsStateWithLifecycle()
     val flashcardReviews by viewModel.flashcardReviewsState.collectAsStateWithLifecycle()
     val bookmarkedCheatSheetIds by viewModel.bookmarkedCheatSheetIds.collectAsStateWithLifecycle()
@@ -299,6 +324,9 @@ private fun RawajMainScaffold(
     val myLeaderboardEntry by viewModel.myLeaderboardEntryState.collectAsStateWithLifecycle()
     val cheeredUserIds by viewModel.cheeredUserIds.collectAsStateWithLifecycle()
     val myProjectsState by viewModel.myProjectsState.collectAsStateWithLifecycle()
+    val mySupportTicketsState by viewModel.mySupportTicketsState.collectAsStateWithLifecycle()
+    val workshopsState by viewModel.workshopsState.collectAsStateWithLifecycle()
+    val registeredWorkshopIds by viewModel.registeredWorkshopIds.collectAsStateWithLifecycle()
     val publicProjectsState by viewModel.publicProjectsState.collectAsStateWithLifecycle()
     val likedProjectIds by viewModel.likedProjectIds.collectAsStateWithLifecycle()
     val announcementsState by viewModel.announcementsState.collectAsStateWithLifecycle()
@@ -308,16 +336,30 @@ private fun RawajMainScaffold(
     val actionLoading by viewModel.actionLoading.collectAsStateWithLifecycle()
     val feedbackMessage by viewModel.feedbackMessage.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
+    val isCurrentUserAdmin by viewModel.isCurrentUserAdmin.collectAsStateWithLifecycle()
+    val unrestrictedTrackIds by viewModel.unrestrictedTrackIds.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(pendingNotificationDestination) {
-        if (pendingNotificationDestination == DailyReminderScheduler.DESTINATION_DAILY_CHALLENGES) {
-            activeChallengeId = null
-            showAiChallengesScreen = false
-            showDailyChallenges = true
-            onConsumeNotificationDestination()
+        when (pendingNotificationDestination) {
+            DailyReminderScheduler.DESTINATION_DAILY_CHALLENGES -> {
+                activeChallengeId = null
+                showAiChallengesScreen = false
+                showDailyChallenges = true
+                onConsumeNotificationDestination()
+            }
+            DailyReminderScheduler.DESTINATION_FLASHCARDS -> {
+                initialFlashcardId = null
+                showFlashcardsScreen = true
+                onConsumeNotificationDestination()
+            }
+            DailyReminderScheduler.DESTINATION_NOTIFICATIONS_INBOX -> {
+                initialNotificationsTab = 0
+                showNotificationsInbox = true
+                onConsumeNotificationDestination()
+            }
         }
     }
 
@@ -429,9 +471,7 @@ private fun RawajMainScaffold(
     val openSavedCodeEntry: (SavedStudentCode) -> Unit = { entry ->
         when (SavedCodeCategory.fromRaw(entry.category)) {
             SavedCodeCategory.LESSON -> {
-                val lesson = lessonsByLevel.values.asSequence().flatten()
-                    .firstOrNull { it.id == entry.targetId }
-                    ?: FlutterCurriculum.findLesson(entry.targetId)
+                val lesson = MultiTrackCurriculum.findLesson(entry.targetId, lessonsByLevel)
                 if (lesson != null) {
                     showSavedCodesScreen = false
                     activeLesson = lesson
@@ -452,9 +492,7 @@ private fun RawajMainScaffold(
                 }
             }
             SavedCodeCategory.QUIZ -> {
-                val quiz = levelQuizzes.values
-                    .firstOrNull { q -> q.questions.any { it.id == entry.targetId } }
-                    ?: FlutterCurriculum.findQuizByQuestionId(entry.targetId)
+                val quiz = MultiTrackCurriculum.findQuizByQuestionId(entry.targetId, levelQuizzes)
                 if (quiz != null) {
                     showSavedCodesScreen = false
                     activeQuizQuestionId = entry.targetId
@@ -467,9 +505,7 @@ private fun RawajMainScaffold(
                 }
             }
             SavedCodeCategory.PROJECT -> {
-                val projectSpec = (DartCurriculum.levelProjects.values + DartCurriculum.diplomaCapstone)
-                    .firstOrNull { it.id == entry.targetId }
-                    ?: FlutterCurriculum.findProject(entry.targetId)
+                val projectSpec = MultiTrackCurriculum.findProject(entry.targetId)
                 if (projectSpec != null) {
                     showSavedCodesScreen = false
                     activeProjectSpec = projectSpec
@@ -485,6 +521,135 @@ private fun RawajMainScaffold(
                 showDartSandbox = true
             }
         }
+    }
+
+    val myProjectsList = (myProjectsState as? UiState.Success)?.data.orEmpty()
+    val mySupportTicketsList = (mySupportTicketsState as? UiState.Success)?.data.orEmpty()
+    val activeWorkshopsList = (workshopsState as? UiState.Success)?.data.orEmpty()
+    val todayChallengeIdForInbox = remember(dailyChallenges) {
+        DartAssessments.challengeForDay(challenges = dailyChallenges).id
+    }
+    val academyNotifications = remember(
+        diplomaProfile,
+        myProjectsList,
+        mySupportTicketsList,
+        activeWorkshopsList,
+        registeredWorkshopIds,
+        savedCodes,
+        liveAnnouncements,
+        gamificationSummary,
+        todayChallengeIdForInbox,
+        completedChallenges,
+        dueFlashcardsCount,
+        smartStudyPlan,
+        readNotificationIds
+    ) {
+        AcademyNotificationsEngine.buildInbox(
+            diplomaProfile = diplomaProfile,
+            myProjects = myProjectsList,
+            savedCodes = savedCodes.values,
+            announcements = liveAnnouncements,
+            gamificationSummary = gamificationSummary,
+            isTodayChallengeSolved = todayChallengeIdForInbox in completedChallenges,
+            dueFlashcardsCount = dueFlashcardsCount,
+            todayFocusMinutes = smartStudyPlan.todayFocusMinutes,
+            dailyFocusTargetMinutes = smartStudyPlan.pace.dailyTargetMinutes,
+            readNotificationIds = readNotificationIds,
+            supportTickets = mySupportTicketsList,
+            workshops = activeWorkshopsList,
+            registeredWorkshopIds = registeredWorkshopIds
+        )
+    }
+    val unreadNotificationsCount = remember(academyNotifications) {
+        AcademyNotificationsEngine.unreadCount(academyNotifications)
+    }
+
+    // Sub-screen: Live Academy Workshops & Events (Cloud RSVP)
+    if (showWorkshops) {
+        AcademyWorkshopsScreen(
+            isGuest = viewModel.isGuest,
+            workshopsState = workshopsState,
+            registeredWorkshopIds = registeredWorkshopIds,
+            actionLoading = actionLoading,
+            onToggleRsvp = viewModel::toggleWorkshopRsvp,
+            onFeedbackMessage = { msg ->
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+            onAuthError = { msg ->
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+            onBack = { showWorkshops = false }
+        )
+        return
+    }
+
+    // Sub-screen: Student Academic Support & Q&A Tickets Center
+    if (showSupportCenter) {
+        StudentSupportScreen(
+            isGuest = viewModel.isGuest,
+            diplomaProfile = diplomaProfile,
+            ticketsState = mySupportTicketsState,
+            actionLoading = actionLoading,
+            onCreateTicket = viewModel::submitSupportTicket,
+            onAddFollowUp = viewModel::addSupportTicketFollowUp,
+            onCloseTicket = viewModel::closeSupportTicket,
+            onAuthError = { msg ->
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+            onBack = { showSupportCenter = false }
+        )
+        return
+    }
+
+    // Sub-screen: Notifications Inbox & Smart Study Reminders
+    if (showNotificationsInbox) {
+        NotificationsInboxScreen(
+            notifications = academyNotifications,
+            reminderSettings = reminderSettings,
+            gamificationSummary = gamificationSummary,
+            dueFlashcardsCount = dueFlashcardsCount,
+            initialTab = initialNotificationsTab,
+            onMarkRead = viewModel::markNotificationRead,
+            onMarkAllRead = viewModel::markAllNotificationsRead,
+            onNotificationAction = { item ->
+                showNotificationsInbox = false
+                when (val target = item.actionTarget) {
+                    NotificationActionTarget.OpenDiplomaPortal -> selectedTab = 2
+                    NotificationActionTarget.OpenStudentIdCard -> {
+                        if (diplomaProfile != null && diplomaProfile.username.isNotBlank()) {
+                            showStudentIdCard = true
+                        } else {
+                            selectedTab = 2
+                        }
+                    }
+                    NotificationActionTarget.OpenProjectsBoard -> selectedTab = 1
+                    NotificationActionTarget.OpenSavedCodes -> showSavedCodesScreen = true
+                    NotificationActionTarget.OpenDailyChallenges -> {
+                        activeChallengeId = null
+                        showDailyChallenges = true
+                    }
+                    NotificationActionTarget.OpenFlashcards -> {
+                        initialFlashcardId = null
+                        showFlashcardsScreen = true
+                    }
+                    NotificationActionTarget.OpenStudyPlanner -> showStudyPlannerScreen = true
+                    NotificationActionTarget.OpenSupportCenter -> showSupportCenter = true
+                    NotificationActionTarget.OpenWorkshops -> showWorkshops = true
+                    is NotificationActionTarget.OpenLevel -> {
+                        viewModel.selectLevel(target.levelId)
+                        activeLevelTrack = DiplomaTrack.DART
+                        activeLevel = target.levelId
+                    }
+                    NotificationActionTarget.None -> {}
+                }
+            },
+            onUpdateReminderSettings = viewModel::updateReminderSettings,
+            onFeedbackMessage = { msg ->
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+            onBack = { showNotificationsInbox = false }
+        )
+        return
     }
 
     // Sub-screen: Digital Diploma Certificate (Dart or Flutter)
@@ -621,11 +786,7 @@ private fun RawajMainScaffold(
     // Sub-screen: Interactive Lesson
     activeLesson?.let { lesson ->
         val liveLesson = remember(lesson.id, lesson.track, lessonsByLevel) {
-            if (lesson.track == DiplomaTrack.FLUTTER) {
-                FlutterCurriculum.findLesson(lesson.id) ?: lesson
-            } else {
-                lessonsByLevel.values.asSequence().flatten().firstOrNull { it.id == lesson.id } ?: lesson
-            }
+            MultiTrackCurriculum.findLesson(lesson.id, lessonsByLevel) ?: lesson
         }
         val lessonEntryId = remember(liveLesson.id) {
             SavedStudentCode.buildEntryId(SavedCodeCategory.LESSON.raw, liveLesson.id)
@@ -926,11 +1087,7 @@ private fun RawajMainScaffold(
     // Sub-screen: Level Assessment Quiz
     activeLevelQuiz?.let { quiz ->
         val liveQuiz = remember(quiz.id, quiz.track, quiz.levelId, levelQuizzes) {
-            if (quiz.track == DiplomaTrack.FLUTTER) {
-                FlutterCurriculum.levelQuizzes[quiz.levelId] ?: quiz
-            } else {
-                levelQuizzes[quiz.levelId] ?: quiz
-            }
+            MultiTrackCurriculum.levelQuizzes(quiz.track, levelQuizzes)[quiz.levelId] ?: quiz
         }
         LevelQuizScreen(
             quiz = liveQuiz,
@@ -1015,18 +1172,27 @@ private fun RawajMainScaffold(
 
     // Sub-screen: Level Page (Lessons & Practical Project for Selected Level Cabin)
     activeLevel?.let { level ->
-        val isFlutterActive = activeLevelTrack == DiplomaTrack.FLUTTER
+        val trackLessons = remember(activeLevelTrack, lessonsByLevel) {
+            MultiTrackCurriculum.lessonsByLevel(activeLevelTrack, lessonsByLevel)
+        }
+        val trackProjects = remember(activeLevelTrack) {
+            MultiTrackCurriculum.levelProjects(activeLevelTrack)
+        }
+        val trackQuizzes = remember(activeLevelTrack, levelQuizzes) {
+            MultiTrackCurriculum.levelQuizzes(activeLevelTrack, levelQuizzes)
+        }
         LevelDetailScreen(
             level = level,
             completedLessons = completedLessons,
             completedProjects = completedProjects,
             passedLevelQuizzes = passedLevelQuizzes,
             savedCodes = savedCodes,
-            lessonsByLevel = if (isFlutterActive) FlutterCurriculum.lessonsByLevel else lessonsByLevel,
-            levelProjects = if (isFlutterActive) FlutterCurriculum.levelProjects else DartCurriculum.levelProjects,
-            levelQuizzes = if (isFlutterActive) FlutterCurriculum.levelQuizzes else levelQuizzes,
+            lessonsByLevel = trackLessons,
+            levelProjects = trackProjects,
+            levelQuizzes = trackQuizzes,
             track = activeLevelTrack,
-            prerequisiteUnlocked = if (isFlutterActive) isFlutterDiplomaUnlocked else true,
+            prerequisiteUnlocked = true,
+            adminBypass = activeLevelTrack.id in unrestrictedTrackIds,
             onBack = { activeLevel = null },
             onOpenLesson = { activeLesson = it },
             onOpenProjectSpec = { activeProjectSpec = it },
@@ -1038,21 +1204,91 @@ private fun RawajMainScaffold(
         return
     }
 
+    // Sub-screen: Dedicated Diploma Track Hub (Opens when tapping any diploma tile on Home)
+    activeDiplomaHubTrack?.let { track ->
+        DiplomaTrackHubScreen(
+            track = track,
+            completedLessons = completedLessons,
+            completedProjects = completedProjects,
+            passedLevelQuizzes = passedLevelQuizzes,
+            liveDartLessons = lessonsByLevel,
+            liveDartQuizzes = levelQuizzes,
+            onBack = { activeDiplomaHubTrack = null },
+            onOpenLevel = { level ->
+                if (track == DiplomaTrack.DART) viewModel.selectLevel(level)
+                activeLevelTrack = track
+                activeLevel = level
+            },
+            onOpenLesson = { activeLesson = it },
+            onOpenProject = { activeProjectSpec = it },
+            onOpenQuiz = { quiz ->
+                activeQuizQuestionId = null
+                activeLevelQuiz = quiz
+            },
+            onOpenAiTutor = {
+                aiTutorLessonContext = null
+                showAiTutorScreen = true
+            },
+            onOpenDartSandbox = { showDartSandbox = true },
+            onOpenFlutterCheatSheet = {
+                initialCheatSheetId = null
+                showCheatSheetScreen = true
+            },
+            onOpenProjectsBoard = {
+                activeDiplomaHubTrack = null
+                showWebProgrammingCabin = false
+                showProgrammingSymbolsCabin = false
+                selectedTab = 1
+            },
+            isAdmin = isCurrentUserAdmin,
+            isTrackUnrestricted = track.id in unrestrictedTrackIds,
+            adminToggleLoading = actionLoading,
+            onToggleTrackUnrestricted = { viewModel.toggleTrackUnrestricted(track) },
+            snackbarHostState = snackbarHostState
+        )
+        return
+    }
+
+    // Sub-screen: Web Programming Cabin (Houses HTML, CSS, Bootstrap, and JavaScript diplomas)
+    if (showWebProgrammingCabin) {
+        WebProgrammingCabinScreen(
+            completedLessons = completedLessons,
+            completedProjects = completedProjects,
+            passedLevelQuizzes = passedLevelQuizzes,
+            unrestrictedTrackIds = unrestrictedTrackIds,
+            onOpenTrack = { track -> activeDiplomaHubTrack = track },
+            onBack = { showWebProgrammingCabin = false }
+        )
+        return
+    }
+
+    // Sub-screen: Programming Symbols Cabin (Dedicated symbol reference section for every diploma)
+    if (showProgrammingSymbolsCabin) {
+        ProgrammingSymbolsCabinScreen(
+            onOpenTrack = { track -> activeDiplomaHubTrack = track },
+            onBack = { showProgrammingSymbolsCabin = false }
+        )
+        return
+    }
+
     val todayChallenge = remember(dailyChallenges) {
         DartAssessments.challengeForDay(challenges = dailyChallenges)
     }
     val isTodayChallengeSolved = todayChallenge.id in completedChallenges
 
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val useNavigationRail = maxWidth >= 840.dp
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             RawajAppHeader(
                 sectionSubtitle = when (selectedTab) {
-                    0 -> "أكاديمية Dart & Flutter"
+                    0 -> "أكاديمية الدبلومات البرمجية"
                     1 -> "لوحة المشاريع التطبيقية"
                     else -> "بوابة الدبلوم والشهادات"
                 },
+                showProgressStrip = selectedTab != 0,
                 doneLessonsCount = doneLessonsCount,
                 totalLessonsCount = allLessonsCount,
                 isGuest = viewModel.isGuest,
@@ -1067,6 +1303,13 @@ private fun RawajMainScaffold(
                 todayFocusMinutes = smartStudyPlan.todayFocusMinutes,
                 dailyFocusTargetMinutes = smartStudyPlan.pace.dailyTargetMinutes,
                 savedCodesCount = savedCodes.size,
+                unreadNotificationsCount = unreadNotificationsCount,
+                onOpenNotificationsInbox = {
+                    initialNotificationsTab = 0
+                    showNotificationsInbox = true
+                },
+                onOpenSupportCenter = { showSupportCenter = true },
+                onOpenWorkshops = { showWorkshops = true },
                 onOpenDailyChallenges = {
                     activeChallengeId = null
                     showDailyChallenges = true
@@ -1104,14 +1347,27 @@ private fun RawajMainScaffold(
                     val isCurrentlyLight = themeMode == AppThemeMode.LIGHT
                     onSelectThemeMode(if (isCurrentlyLight) AppThemeMode.DARK else AppThemeMode.LIGHT)
                 },
-                onOpenReminderSettings = { showReminderSettingsSheet = true },
+                onOpenReminderSettings = {
+                    initialNotificationsTab = 1
+                    showNotificationsInbox = true
+                },
                 onOpenAdminPortal = onOpenAdminPortal
             )
         },
         bottomBar = {
+            if (!useNavigationRail) {
+            val navItemColors = NavigationBarItemDefaults.colors(
+                selectedIconColor = Color.White,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = RawajPlumDeep,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Surface(
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 3.dp,
+                shadowElevation = 12.dp,
+                tonalElevation = 2.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .pointerInput(Unit) {
@@ -1128,14 +1384,14 @@ private fun RawajMainScaffold(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
                         modifier = Modifier
-                            .padding(top = 6.dp)
-                            .width(36.dp)
+                            .padding(top = 8.dp, bottom = 2.dp)
+                            .width(40.dp)
                             .height(4.dp)
                     ) {}
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = Color.Transparent,
                         tonalElevation = 0.dp
                     ) {
                         NavigationBarItem(
@@ -1151,6 +1407,7 @@ private fun RawajMainScaffold(
                                 )
                             },
                             label = { Text("الأكاديمية") },
+                            colors = navItemColors,
                             modifier = Modifier.testTag("bottom_nav_academy")
                         )
                         NavigationBarItem(
@@ -1166,6 +1423,7 @@ private fun RawajMainScaffold(
                                 )
                             },
                             label = { Text("المشاريع") },
+                            colors = navItemColors,
                             modifier = Modifier.testTag("bottom_nav_projects")
                         )
                         NavigationBarItem(
@@ -1181,6 +1439,7 @@ private fun RawajMainScaffold(
                                 )
                             },
                             label = { Text("الدبلوم") },
+                            colors = navItemColors,
                             modifier = Modifier.testTag("bottom_nav_diploma")
                         )
                         NavigationBarItem(
@@ -1193,18 +1452,100 @@ private fun RawajMainScaffold(
                                 )
                             },
                             label = { Text("المزيد") },
+                            colors = navItemColors,
                             modifier = Modifier.testTag("bottom_nav_more")
                         )
                     }
                 }
             }
+            }
         }
     ) { innerPadding ->
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            if (useNavigationRail) {
+                val railItemColors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = Color.White,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = RawajPlumDeep,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                NavigationRail(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.testTag("adaptive_navigation_rail")
+                ) {
+                    NavigationRailItem(
+                        selected = selectedTab == 0 && !showMoreBottomSheet,
+                        onClick = {
+                            showMoreBottomSheet = false
+                            selectedTab = 0
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = if (selectedTab == 0 && !showMoreBottomSheet) Icons.Filled.School else Icons.Outlined.School,
+                                contentDescription = "الأكاديمية"
+                            )
+                        },
+                        label = { Text("الأكاديمية") },
+                        colors = railItemColors,
+                        modifier = Modifier.testTag("rail_nav_academy")
+                    )
+                    NavigationRailItem(
+                        selected = selectedTab == 1 && !showMoreBottomSheet,
+                        onClick = {
+                            showMoreBottomSheet = false
+                            selectedTab = 1
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = if (selectedTab == 1 && !showMoreBottomSheet) Icons.Filled.FolderSpecial else Icons.Outlined.FolderSpecial,
+                                contentDescription = "المشاريع"
+                            )
+                        },
+                        label = { Text("المشاريع") },
+                        colors = railItemColors,
+                        modifier = Modifier.testTag("rail_nav_projects")
+                    )
+                    NavigationRailItem(
+                        selected = selectedTab == 2 && !showMoreBottomSheet,
+                        onClick = {
+                            showMoreBottomSheet = false
+                            selectedTab = 2
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = if (selectedTab == 2 && !showMoreBottomSheet) Icons.Filled.WorkspacePremium else Icons.Outlined.WorkspacePremium,
+                                contentDescription = "الدبلوم"
+                            )
+                        },
+                        label = { Text("الدبلوم") },
+                        colors = railItemColors,
+                        modifier = Modifier.testTag("rail_nav_diploma")
+                    )
+                    NavigationRailItem(
+                        selected = showMoreBottomSheet,
+                        onClick = { showMoreBottomSheet = true },
+                        icon = {
+                            Icon(
+                                imageVector = if (showMoreBottomSheet) Icons.Filled.MoreHoriz else Icons.Outlined.MoreHoriz,
+                                contentDescription = "المزيد"
+                            )
+                        },
+                        label = { Text("المزيد") },
+                        colors = railItemColors,
+                        modifier = Modifier.testTag("rail_nav_more")
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+            ) {
             when (selectedTab) {
                 0 -> {
                     AcademyHomeScreen(
@@ -1217,6 +1558,15 @@ private fun RawajMainScaffold(
                         gamificationSummary = gamificationSummary,
                         todayChallenge = todayChallenge,
                         isTodayChallengeSolved = isTodayChallengeSolved,
+                        onOpenDiplomaTrack = { track ->
+                            activeDiplomaHubTrack = track
+                        },
+                        onOpenWebProgrammingCabin = {
+                            showWebProgrammingCabin = true
+                        },
+                        onOpenProgrammingSymbolsCabin = {
+                            showProgrammingSymbolsCabin = true
+                        },
                         onOpenLevelPage = { level ->
                             viewModel.selectLevel(level)
                             activeLevelTrack = DiplomaTrack.DART
@@ -1248,6 +1598,11 @@ private fun RawajMainScaffold(
                         aiChallengesCount = aiChallenges.size,
                         reminderEnabled = reminderSettings.enabled,
                         onOpenAiChallenges = { showAiChallengesScreen = true },
+                        onOpenAiTutor = {
+                            aiTutorLessonContext = null
+                            showAiTutorScreen = true
+                        },
+                        onOpenWorkshops = { showWorkshops = true },
                         onOpenReminderSettings = { showReminderSettingsSheet = true },
                         onOpenProjectsTab = { selectedTab = 1 },
                         onOpenDiplomaTab = { selectedTab = 2 }
@@ -1320,7 +1675,9 @@ private fun RawajMainScaffold(
                     onOpenAdminPortal = onOpenAdminPortal
                 )
             }
+            }
         }
+    }
     }
 
     if (showMoreBottomSheet) {
@@ -1338,6 +1695,13 @@ private fun RawajMainScaffold(
             dailyFocusTargetMinutes = smartStudyPlan.pace.dailyTargetMinutes,
             myLeaderboardRank = myLeaderboardRank,
             reminderSettings = reminderSettings,
+            unreadNotificationsCount = unreadNotificationsCount,
+            onOpenNotificationsInbox = {
+                initialNotificationsTab = 0
+                showNotificationsInbox = true
+            },
+            onOpenSupportCenter = { showSupportCenter = true },
+            onOpenWorkshops = { showWorkshops = true },
             onOpenInterviewPrep = {
                 initialInterviewQuestionId = null
                 showInterviewPrepScreen = true
@@ -1370,7 +1734,10 @@ private fun RawajMainScaffold(
             onOpenSavedCodes = { showSavedCodesScreen = true },
             onOpenLeaderboard = { showLeaderboardScreen = true },
             onOpenBadgesGallery = { showBadgesSheet = true },
-            onOpenReminderSettings = { showReminderSettingsSheet = true },
+            onOpenReminderSettings = {
+                initialNotificationsTab = 1
+                showNotificationsInbox = true
+            },
             onOpenAdminPortal = onOpenAdminPortal,
             onDismiss = { showMoreBottomSheet = false }
         )

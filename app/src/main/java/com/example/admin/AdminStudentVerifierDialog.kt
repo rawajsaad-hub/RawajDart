@@ -1,5 +1,6 @@
 package com.example.admin
 
+import android.content.Intent
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -50,7 +52,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import com.example.data.curriculum.DartCurriculum
+import com.example.data.curriculum.FlutterCurriculum
+import com.example.data.curriculum.GamificationEngine
+import com.example.data.curriculum.StudyAnalyticsEngine
 import com.example.data.model.DiplomaStudent
+import com.example.data.registration.AcademicTranscriptEngine
+import com.example.data.registration.AcademicTranscriptPdfRenderer
 import com.example.data.registration.StudentIdCardEngine
 import com.example.data.registration.StudentIdQrCodec
 import com.example.data.registration.StudentVerificationResult
@@ -67,6 +76,9 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun AdminStudentVerifierDialog(
@@ -252,7 +264,73 @@ fun AdminStudentVerifierDialog(
                     VerificationResultCard(
                         result = result,
                         onApproveStudent = onApproveStudent,
-                        onInspectCodes = onInspectCodes
+                        onInspectCodes = onInspectCodes,
+                        onExportTranscriptPdf = { student ->
+                            scope.launch {
+                                scannerMessage = "جارٍ تجهيز كشف الدرجات PDF للطالب ${student.fullName}..."
+                                val pdfFile = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        val completedLessonsSet = student.completedLessons.toSet()
+                                        val completedProjectsSet = student.completedProjects.toSet()
+                                        val passedQuizzesSet = student.passedLevelQuizzes.toSet()
+                                        val completedChallengesSet = student.completedChallenges.toSet()
+                                        val gamification = GamificationEngine.evaluateSummary(
+                                            completedLessons = completedLessonsSet,
+                                            completedProjects = completedProjectsSet,
+                                            passedLevelQuizzes = passedQuizzesSet,
+                                            completedChallenges = completedChallengesSet,
+                                            storedStreakDays = student.streakDays.toInt(),
+                                            lastActivityEpochDay = student.lastActivityEpochDay
+                                        )
+                                        val analytics = StudyAnalyticsEngine.compute(
+                                            completedLessons = completedLessonsSet,
+                                            completedProjects = completedProjectsSet,
+                                            passedLevelQuizzes = passedQuizzesSet
+                                        )
+                                        val dateLabel = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                                        val report = AcademicTranscriptEngine.buildReport(
+                                            profile = student,
+                                            completedLessons = completedLessonsSet,
+                                            completedProjects = completedProjectsSet,
+                                            passedLevelQuizzes = passedQuizzesSet,
+                                            dartLessonsByLevel = DartCurriculum.lessonsByLevel,
+                                            flutterLessonsByLevel = FlutterCurriculum.lessonsByLevel,
+                                            gamificationSummary = gamification,
+                                            analyticsSummary = analytics,
+                                            masteredInterviewCount = 0,
+                                            issueDateLabel = dateLabel
+                                        )
+                                        AcademicTranscriptPdfRenderer.writeToCacheFile(context, report)
+                                    }.getOrNull()
+                                }
+                                if (pdfFile != null) {
+                                    val uri = FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        pdfFile
+                                    )
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/pdf"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        putExtra(
+                                            Intent.EXTRA_SUBJECT,
+                                            "كشف درجات الطالب ${student.fullName} — Rawaj Dart"
+                                        )
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent.createChooser(shareIntent, "مشاركة كشف الدرجات (PDF)")
+                                        )
+                                        scannerMessage = "تم تجهيز كشف الدرجات PDF بنجاح."
+                                    }.onFailure {
+                                        scannerMessage = "تعذّر فتح قائمة المشاركة على هذا الجهاز."
+                                    }
+                                } else {
+                                    scannerMessage = "تعذّر إنشاء ملف كشف الدرجات PDF."
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -273,7 +351,8 @@ fun AdminStudentVerifierDialog(
 private fun VerificationResultCard(
     result: StudentVerificationResult,
     onApproveStudent: (DiplomaStudent) -> Unit,
-    onInspectCodes: (DiplomaStudent) -> Unit
+    onInspectCodes: (DiplomaStudent) -> Unit,
+    onExportTranscriptPdf: (DiplomaStudent) -> Unit
 ) {
     when (result) {
         is StudentVerificationResult.VerifiedApproved -> {
@@ -332,12 +411,26 @@ private fun VerificationResultCard(
                         onClick = { onInspectCodes(s) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .height(48.dp)
+                            .testTag("verifier_inspect_codes_button"),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("استعراض أكواد الطالب")
+                    }
+                    Button(
+                        onClick = { onExportTranscriptPdf(s) },
+                        colors = ButtonDefaults.buttonColors(containerColor = AdminPrimary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("verifier_export_transcript_pdf_button"),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("تصدير كشف الدرجات (PDF)", color = Color.White)
                     }
                 }
             }

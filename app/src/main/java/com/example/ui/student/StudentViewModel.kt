@@ -9,6 +9,7 @@ import com.example.data.curriculum.DailyChallenge
 import com.example.data.curriculum.DartAssessments
 import com.example.data.curriculum.DartCurriculum
 import com.example.data.curriculum.DartLesson
+import com.example.data.curriculum.DiplomaTrack
 import com.example.data.curriculum.FlashcardRating
 import com.example.data.curriculum.FlashcardReviewState
 import com.example.data.curriculum.FlutterCurriculum
@@ -25,6 +26,7 @@ import com.example.data.local.LocalProgressStore
 import com.example.data.local.SavedStudentCode
 import com.example.notifications.DailyReminderSettings
 import com.example.data.model.AcademyAnnouncement
+import com.example.data.model.AcademyWorkshop
 import com.example.data.model.ApprovalStatus
 import com.example.data.model.CloudDailyChallenge
 import com.example.data.model.CloudLesson
@@ -35,6 +37,8 @@ import com.example.data.model.ProjectComment
 import com.example.data.model.SavedCodeCategory
 import com.example.data.model.StudentCodeSubmission
 import com.example.data.model.StudentProject
+import com.example.data.model.SupportTicket
+import com.example.data.model.SupportTicketCategory
 import com.example.data.model.UiState
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -76,6 +80,32 @@ class StudentViewModel(
     private val _cheeredUserIds = MutableStateFlow<Set<String>>(emptySet())
     val cheeredUserIds: StateFlow<Set<String>> = _cheeredUserIds.asStateFlow()
 
+    private val _registeredWorkshopIds = MutableStateFlow<Set<String>>(emptySet())
+    val registeredWorkshopIds: StateFlow<Set<String>> = _registeredWorkshopIds.asStateFlow()
+
+    private val _isCurrentUserAdmin = MutableStateFlow(false)
+    val isCurrentUserAdmin: StateFlow<Boolean> = _isCurrentUserAdmin.asStateFlow()
+
+    val unrestrictedTrackIds: StateFlow<Set<String>> =
+        if (currentUserId.isNullOrBlank()) {
+            MutableStateFlow(emptySet())
+        } else {
+            repository.observeUnrestrictedTrackIds(currentUserId)
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    Log.w(TAG, "Error observing track access configs", fsError ?: error)
+                    emit(emptySet())
+                }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000L),
+                    initialValue = emptySet()
+                )
+        }
+
     val diplomaProfileState: StateFlow<UiState<DiplomaStudent?>> =
         if (currentUserId.isNullOrBlank()) {
             MutableStateFlow(UiState.Success(null))
@@ -112,6 +142,28 @@ class StudentViewModel(
                     val root = fsError ?: error
                     Log.w(TAG, "Error observing my projects", root)
                     emit(UiState.Error(root.localizedMessage ?: "تعذر تحميل مشاريعك"))
+                }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000L),
+                    initialValue = UiState.Loading
+                )
+        }
+
+    val mySupportTicketsState: StateFlow<UiState<List<SupportTicket>>> =
+        if (currentUserId.isNullOrBlank()) {
+            MutableStateFlow(UiState.Success(emptyList()))
+        } else {
+            repository.observeMySupportTickets(currentUserId)
+                .map<List<SupportTicket>, UiState<List<SupportTicket>>> { UiState.Success(it) }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    val root = fsError ?: error
+                    Log.w(TAG, "Error observing support tickets", root)
+                    emit(UiState.Error(root.localizedMessage ?: "تعذر تحميل تذاكر الدعم"))
                 }
                 .stateIn(
                     scope = viewModelScope,
@@ -184,6 +236,28 @@ class StudentViewModel(
                 )
         }
 
+    val workshopsState: StateFlow<UiState<List<AcademyWorkshop>>> =
+        if (currentUserId.isNullOrBlank()) {
+            MutableStateFlow(UiState.Success(emptyList()))
+        } else {
+            repository.observeActiveWorkshops(currentUserId)
+                .map<List<AcademyWorkshop>, UiState<List<AcademyWorkshop>>> { UiState.Success(it) }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    val root = fsError ?: error
+                    Log.w(TAG, "Error observing workshops", root)
+                    emit(UiState.Error(root.localizedMessage ?: "تعذر تحميل جدول الورش المباشرة"))
+                }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000L),
+                    initialValue = UiState.Loading
+                )
+        }
+
     private data class LeaderboardSyncSnapshot(
         val displayName: String,
         val rankTitleAr: String,
@@ -202,6 +276,9 @@ class StudentViewModel(
     init {
         if (!currentUserId.isNullOrBlank()) {
             viewModelScope.launch {
+                _isCurrentUserAdmin.value = repository.isCurrentUserAuthorizedAdmin()
+            }
+            viewModelScope.launch {
                 publicProjectsState.collect { state ->
                     if (state is UiState.Success) {
                         val ids = state.data.map { it.id }
@@ -214,6 +291,14 @@ class StudentViewModel(
                     if (state is UiState.Success) {
                         val ids = state.data.map { it.userId }.filter { it != currentUserId }
                         _cheeredUserIds.value = repository.fetchCheeredUserIds(currentUserId, ids)
+                    }
+                }
+            }
+            viewModelScope.launch {
+                workshopsState.collect { state ->
+                    if (state is UiState.Success) {
+                        val ids = state.data.map { it.id }
+                        _registeredWorkshopIds.value = repository.fetchRegisteredWorkshopIds(currentUserId, ids)
                     }
                 }
             }
@@ -482,6 +567,24 @@ class StudentViewModel(
 
     val reminderSettingsState: StateFlow<DailyReminderSettings> = localStore.reminderSettingsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), DailyReminderSettings())
+
+    val readNotificationIdsState: StateFlow<Set<String>> = localStore.readNotificationIdsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptySet())
+
+    fun markNotificationRead(notificationId: String) {
+        viewModelScope.launch {
+            localStore.markNotificationRead(notificationId)
+        }
+    }
+
+    fun markAllNotificationsRead(notificationIds: Collection<String>) {
+        viewModelScope.launch {
+            localStore.markAllNotificationsRead(notificationIds)
+            if (notificationIds.isNotEmpty()) {
+                _feedbackMessage.value = "تم تحديد جميع التنبيهات كمقروءة ✓"
+            }
+        }
+    }
 
     val interviewProgressState: StateFlow<InterviewProgressSnapshot> = localStore.interviewProgressFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), InterviewProgressSnapshot())
@@ -1125,6 +1228,151 @@ class StudentViewModel(
                 }
             }.onFailure { err ->
                 _errorMessage.value = err.localizedMessage ?: "تعذر إرسال التحفيز"
+            }
+        }
+    }
+
+    fun submitSupportTicket(
+        category: SupportTicketCategory,
+        subject: String,
+        message: String,
+        onSuccess: () -> Unit = {}
+    ) {
+        if (currentUserId.isNullOrBlank()) {
+            _errorMessage.value = "يرجى تسجيل الدخول بحساب Google لإرسال تذكرة دعم."
+            return
+        }
+        val cleanSubject = subject.trim()
+        val cleanMessage = message.trim()
+        if (cleanSubject.length !in 3..120) {
+            _errorMessage.value = "عنوان الطلب يجب أن يكون بين 3 و120 حرفاً."
+            return
+        }
+        if (cleanMessage.length !in 10..1500) {
+            _errorMessage.value = "تفاصيل الطلب يجب أن تكون بين 10 و1500 حرف."
+            return
+        }
+        val profile = (diplomaProfileState.value as? UiState.Success)?.data
+        val studentName = profile?.fullName?.trim()?.takeIf { it.length >= 2 } ?: "طالب Rawaj Dart"
+        val studentUsername = profile?.username?.trim().orEmpty()
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.createSupportTicket(
+                studentName = studentName,
+                studentUsername = studentUsername,
+                category = category,
+                subject = cleanSubject,
+                message = cleanMessage
+            )
+            _actionLoading.value = false
+            res.onSuccess {
+                _feedbackMessage.value = "تم إرسال تذكرتك للإدارة بنجاح ✓"
+                onSuccess()
+            }.onFailure { err ->
+                _errorMessage.value = err.localizedMessage ?: "تعذر إرسال تذكرة الدعم"
+            }
+        }
+    }
+
+    fun addSupportTicketFollowUp(
+        ticketId: String,
+        followUp: String,
+        onSuccess: () -> Unit = {}
+    ) {
+        if (currentUserId.isNullOrBlank()) {
+            _errorMessage.value = "يرجى تسجيل الدخول أولاً."
+            return
+        }
+        val cleanFollowUp = followUp.trim()
+        if (cleanFollowUp.length !in 3..1000) {
+            _errorMessage.value = "نص المتابعة يجب أن يكون بين 3 و1000 حرف."
+            return
+        }
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.addStudentTicketFollowUp(ticketId, cleanFollowUp)
+            _actionLoading.value = false
+            res.onSuccess {
+                _feedbackMessage.value = "تم إرسال متابعتك وإعادة فتح التذكرة للمراجعة."
+                onSuccess()
+            }.onFailure { err ->
+                _errorMessage.value = err.localizedMessage ?: "تعذر إرسال المتابعة"
+            }
+        }
+    }
+
+    fun closeSupportTicket(ticketId: String) {
+        if (currentUserId.isNullOrBlank()) {
+            _errorMessage.value = "يرجى تسجيل الدخول أولاً."
+            return
+        }
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.closeMySupportTicket(ticketId)
+            _actionLoading.value = false
+            res.onSuccess {
+                _feedbackMessage.value = "تم إغلاق التذكرة بنجاح."
+            }.onFailure { err ->
+                _errorMessage.value = err.localizedMessage ?: "تعذر إغلاق التذكرة"
+            }
+        }
+    }
+
+    fun toggleWorkshopRsvp(workshopId: String) {
+        if (currentUserId.isNullOrBlank()) {
+            _errorMessage.value = "يرجى تسجيل الدخول بحساب Google لحجز مقعدك في الورش المباشرة."
+            return
+        }
+        val profile = (diplomaProfileState.value as? UiState.Success)?.data
+        val studentName = profile?.fullName?.trim()?.takeIf { it.length >= 2 } ?: "طالب Rawaj Dart"
+        val studentUsername = profile?.username?.trim().orEmpty()
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.toggleWorkshopRsvp(
+                workshopId = workshopId,
+                studentName = studentName,
+                studentUsername = studentUsername
+            )
+            _actionLoading.value = false
+            res.onSuccess { nowRegistered ->
+                _registeredWorkshopIds.value = if (nowRegistered) {
+                    _registeredWorkshopIds.value + workshopId
+                } else {
+                    _registeredWorkshopIds.value - workshopId
+                }
+                _feedbackMessage.value = if (nowRegistered) {
+                    "تم حجز مقعدك في الورشة بنجاح ✓ سيظهر تذكيرها في صندوق التنبيهات."
+                } else {
+                    "تم إلغاء حجز مقعدك وإتاحته لزميل آخر."
+                }
+            }.onFailure { err ->
+                _errorMessage.value = err.localizedMessage ?: "تعذر تحديث حجز الورشة"
+            }
+        }
+    }
+
+    fun toggleTrackUnrestricted(track: DiplomaTrack) {
+        if (currentUserId.isNullOrBlank() || !_isCurrentUserAdmin.value) {
+            _errorMessage.value = "هذه الميزة مخصصة لحساب الإدارة المعتمد فقط."
+            return
+        }
+        val currentlyOpen = track.id in unrestrictedTrackIds.value
+        val nextOpen = !currentlyOpen
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.setTrackUnrestricted(
+                trackId = track.id,
+                unrestricted = nextOpen
+            )
+            _actionLoading.value = false
+            res.onSuccess { isNowOpen ->
+                _feedbackMessage.value = if (isNowOpen) {
+                    "تم فتح ${track.titleAr} بالكامل دون قيود بنجاح."
+                } else {
+                    "تم إغلاق الوضع الحر لـ ${track.titleAr} وإعادة قيود التدرج المعتادة."
+                }
+            }.onFailure { err ->
+                _errorMessage.value = err.localizedMessage ?: "تعذر تحديث صلاحية فتح المسار"
             }
         }
     }

@@ -18,6 +18,9 @@ object DartPracticeEvaluator {
         if (lesson.track == DiplomaTrack.FLUTTER) {
             return FlutterPracticeSupport.taskForLesson(lesson)
         }
+        if (MultiTrackPracticeSupport.isWebOrKotlinTrack(lesson.track)) {
+            return MultiTrackPracticeSupport.taskForLesson(lesson)
+        }
         return when (lesson.id) {
             "b0" -> PracticeTaskSpec(
                 promptAr = "اكتب برنامج Dart يحتوي على دالة main() يطبع اسمك و3 أدوات من بيئة عمل Flutter التي تعرفت عليها (مثل VS Code و Android Studio و Git) باستخدام print().",
@@ -259,6 +262,14 @@ object DartPracticeEvaluator {
             )
         }
 
+        if (MultiTrackPracticeSupport.isWebOrKotlinTrack(lesson.track)) {
+            return MultiTrackPracticeSupport.evaluateCode(
+                track = lesson.track,
+                rawCode = rawCode,
+                expectedOutput = lesson.expectedOutput
+            )
+        }
+
         val codeWithoutComments = evaluateBaseSyntax(rawCode)
             ?: return evaluateBaseSyntaxError(rawCode)
 
@@ -295,6 +306,13 @@ object DartPracticeEvaluator {
     }
 
     fun evaluateLevelQuestionCode(question: LevelQuizQuestion, rawCode: String): CodeEvaluationResult {
+        if (MultiTrackPracticeSupport.isWebOrKotlinQuestionId(question.id)) {
+            return MultiTrackPracticeSupport.evaluateCode(
+                track = MultiTrackPracticeSupport.trackFromQuestionId(question.id),
+                rawCode = rawCode,
+                expectedOutput = "تم اجتياز مهمة التقييم بنجاح ✓"
+            )
+        }
         if (!question.useCustomPrompt && FlutterPracticeSupport.isFlutterQuestionId(question.id)) {
             val (cleaned, syntaxError) = FlutterPracticeSupport.evaluateFlutterBaseSyntax(
                 rawCode = rawCode,
@@ -336,6 +354,9 @@ object DartPracticeEvaluator {
     fun taskForProject(project: PracticalProjectSpec): PracticeTaskSpec {
         if (project.track == DiplomaTrack.FLUTTER) {
             return FlutterPracticeSupport.taskForProject(project)
+        }
+        if (MultiTrackPracticeSupport.isWebOrKotlinTrack(project.track)) {
+            return MultiTrackPracticeSupport.taskForProject(project)
         }
         return when (project.id) {
             "proj_beginner" -> PracticeTaskSpec(

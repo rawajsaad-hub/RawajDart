@@ -14,13 +14,19 @@ import com.example.data.curriculum.LevelId
 import com.example.data.curriculum.LevelQuizQuestion
 import com.example.data.firebase.AdminRepository
 import com.example.data.model.AcademyAnnouncement
+import com.example.data.model.AcademyWorkshop
 import com.example.data.model.AnnouncementActionType
 import com.example.data.model.ApprovalStatus
 import com.example.data.model.DiplomaStudent
 import com.example.data.model.ProjectReviewStatus
 import com.example.data.model.StudentCodeSubmission
 import com.example.data.model.StudentProject
+import com.example.data.model.SupportTicket
+import com.example.data.model.SupportTicketStatus
 import com.example.data.model.UiState
+import com.example.data.model.WorkshopRegistration
+import com.example.data.model.WorkshopStatus
+import com.example.data.model.WorkshopTrack
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -119,6 +125,34 @@ class AdminViewModel(
                 val root = fsError ?: error
                 Log.w(TAG, "Admin announcements stream error", root)
                 emit(UiState.Error(root.localizedMessage ?: "تعذر تحميل الإعلانات"))
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
+
+    val supportTicketsState: StateFlow<UiState<List<SupportTicket>>> =
+        repository.observeAllSupportTickets(adminUid)
+            .map<List<SupportTicket>, UiState<List<SupportTicket>>> { UiState.Success(it) }
+            .catch { error ->
+                val fsError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (fsError == null && error is CancellationException) throw error
+                val root = fsError ?: error
+                Log.w(TAG, "Admin support tickets stream error", root)
+                emit(UiState.Error(root.localizedMessage ?: "تعذر تحميل تذاكر الدعم"))
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
+
+    val workshopsState: StateFlow<UiState<List<AcademyWorkshop>>> =
+        repository.observeAllWorkshops(adminUid)
+            .map<List<AcademyWorkshop>, UiState<List<AcademyWorkshop>>> { UiState.Success(it) }
+            .catch { error ->
+                val fsError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (fsError == null && error is CancellationException) throw error
+                val root = fsError ?: error
+                Log.w(TAG, "Admin workshops stream error", root)
+                emit(UiState.Error(root.localizedMessage ?: "تعذر تحميل الورش المباشرة"))
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
 
@@ -719,6 +753,119 @@ class AdminViewModel(
             }
         }
     }
+
+    fun replyToSupportTicket(
+        ticketId: String,
+        replyText: String,
+        status: SupportTicketStatus
+    ) {
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.replyToSupportTicket(ticketId, replyText, status)
+            _actionLoading.value = false
+            res.onSuccess {
+                _actionMessage.value = "تم إرسال رد الإدارة على التذكرة بنجاح ✓"
+            }.onFailure { err ->
+                _actionMessage.value = err.localizedMessage ?: "تعذر إرسال رد الإدارة"
+            }
+        }
+    }
+
+    fun deleteSupportTicket(ticketId: String) {
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.deleteSupportTicket(ticketId)
+            _actionLoading.value = false
+            res.onSuccess {
+                _actionMessage.value = "تم حذف التذكرة."
+            }.onFailure { err ->
+                _actionMessage.value = err.localizedMessage ?: "تعذر حذف التذكرة"
+            }
+        }
+    }
+
+    fun saveWorkshop(
+        workshopId: String?,
+        title: String,
+        description: String,
+        instructorName: String,
+        track: WorkshopTrack,
+        scheduleLabel: String,
+        durationMinutes: Int,
+        maxSeats: Int,
+        meetingUrl: String,
+        status: WorkshopStatus,
+        active: Boolean
+    ) {
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.upsertWorkshop(
+                workshopId = workshopId,
+                title = title,
+                description = description,
+                instructorName = instructorName,
+                track = track,
+                scheduleLabel = scheduleLabel,
+                durationMinutes = durationMinutes,
+                maxSeats = maxSeats,
+                meetingUrl = meetingUrl,
+                status = status,
+                active = active
+            )
+            _actionLoading.value = false
+            res.onSuccess {
+                _actionMessage.value = if (workshopId.isNullOrBlank()) {
+                    "تم نشر الورشة المباشرة بنجاح ✓"
+                } else {
+                    "تم تحديث بيانات الورشة بنجاح ✓"
+                }
+            }.onFailure { err ->
+                _actionMessage.value = err.localizedMessage ?: "تعذر حفظ بيانات الورشة"
+            }
+        }
+    }
+
+    fun toggleWorkshopActive(workshop: AcademyWorkshop) {
+        saveWorkshop(
+            workshopId = workshop.id,
+            title = workshop.title,
+            description = workshop.description,
+            instructorName = workshop.instructorName,
+            track = workshop.trackEnum,
+            scheduleLabel = workshop.scheduleLabel,
+            durationMinutes = workshop.durationMinutes.toInt(),
+            maxSeats = workshop.maxSeats.toInt(),
+            meetingUrl = workshop.meetingUrl,
+            status = workshop.statusEnum,
+            active = !workshop.active
+        )
+    }
+
+    fun deleteWorkshop(workshopId: String) {
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.deleteWorkshop(workshopId)
+            _actionLoading.value = false
+            res.onSuccess {
+                _actionMessage.value = "تم حذف الورشة من الجدول."
+            }.onFailure { err ->
+                _actionMessage.value = err.localizedMessage ?: "تعذر حذف الورشة"
+            }
+        }
+    }
+
+    fun observeWorkshopRegistrations(workshopId: String): Flow<UiState<List<WorkshopRegistration>>> =
+        repository.observeWorkshopRegistrations(workshopId)
+            .map<List<WorkshopRegistration>, UiState<List<WorkshopRegistration>>> { UiState.Success(it) }
+            .catch { error ->
+                val fsError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (fsError == null && error is CancellationException) throw error
+                val root = fsError ?: error
+                Log.w(TAG, "Admin workshop registrations error", root)
+                emit(UiState.Error(root.localizedMessage ?: "تعذر تحميل قائمة المسجلين"))
+            }
 
     private companion object {
         const val TAG = "AdminViewModel"

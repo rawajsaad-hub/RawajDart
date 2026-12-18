@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,12 +26,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -44,6 +48,7 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -58,6 +63,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -83,6 +90,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,7 +103,9 @@ import com.example.data.model.ApprovalStatus
 import com.example.data.model.DiplomaStudent
 import com.example.data.model.ProjectReviewStatus
 import com.example.data.model.StudentProject
+import com.example.data.model.SupportTicketStatus
 import com.example.data.model.UiState
+import com.example.data.model.WorkshopStatus
 import com.example.data.registration.RegistrationEngine
 import com.example.ui.components.ApprovalStatusBadge
 import com.example.ui.components.DartCodeLab
@@ -138,6 +148,7 @@ fun AdminUnauthenticatedScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -205,6 +216,8 @@ fun AdminDashboardScreen(
     val lessonsState by viewModel.lessonsState.collectAsStateWithLifecycle()
     val dailyChallengesState by viewModel.dailyChallengesState.collectAsStateWithLifecycle()
     val quizQuestionsState by viewModel.quizQuestionsState.collectAsStateWithLifecycle()
+    val supportTicketsState by viewModel.supportTicketsState.collectAsStateWithLifecycle()
+    val workshopsState by viewModel.workshopsState.collectAsStateWithLifecycle()
     val actionMessage by viewModel.actionMessage.collectAsStateWithLifecycle()
     val actionLoading by viewModel.actionLoading.collectAsStateWithLifecycle()
 
@@ -254,6 +267,78 @@ fun AdminDashboardScreen(
     var exportDialogInitialScope by remember { mutableStateOf<RosterExportScope?>(null) }
     var pendingSaveCsvContent by remember { mutableStateOf<String?>(null) }
     var showStudentQrVerifier by remember { mutableStateOf(false) }
+    var showSupportCenter by remember { mutableStateOf(false) }
+    var showWorkshopsCenter by remember { mutableStateOf(false) }
+    var showAnalyticsScreen by remember { mutableStateOf(false) }
+
+    val openSupportCount = remember(supportTicketsState) {
+        (supportTicketsState as? UiState.Success)?.data
+            ?.count { it.statusEnum == SupportTicketStatus.OPEN } ?: 0
+    }
+    val activeWorkshopsCount = remember(workshopsState) {
+        (workshopsState as? UiState.Success)?.data
+            ?.count { it.active && it.statusEnum != WorkshopStatus.COMPLETED } ?: 0
+    }
+    val analyticsReport = remember(
+        studentsState,
+        projectsState,
+        supportTicketsState,
+        workshopsState,
+        lessonsState,
+        announcementsState,
+        dailyChallengesState,
+        quizQuestionsState
+    ) {
+        val studentsList = (studentsState as? UiState.Success)?.data.orEmpty()
+        val projectsList = (projectsState as? UiState.Success)?.data.orEmpty()
+        val ticketsList = (supportTicketsState as? UiState.Success)?.data.orEmpty()
+        val workshopsList = (workshopsState as? UiState.Success)?.data.orEmpty()
+        val lessonsList = (lessonsState as? UiState.Success)?.data.orEmpty()
+        val announcementsList = (announcementsState as? UiState.Success)?.data.orEmpty()
+        val challengesList = (dailyChallengesState as? UiState.Success)?.data.orEmpty()
+        val quizList = (quizQuestionsState as? UiState.Success)?.data.orEmpty()
+        AdminAnalyticsEngine.compute(
+            students = studentsList,
+            projects = projectsList,
+            tickets = ticketsList,
+            workshops = workshopsList,
+            totalLessonsCount = lessonsList.size,
+            activeAnnouncementsCount = announcementsList.count { it.active },
+            totalAssessmentsCount = challengesList.size + quizList.size
+        )
+    }
+
+    if (showAnalyticsScreen && accessState is AdminAccessState.Authorized) {
+        AdminAnalyticsScreen(
+            report = analyticsReport,
+            onBack = { showAnalyticsScreen = false }
+        )
+        return
+    }
+
+    if (showWorkshopsCenter && accessState is AdminAccessState.Authorized) {
+        AdminWorkshopsScreen(
+            workshopsState = workshopsState,
+            actionLoading = actionLoading,
+            observeRegistrations = viewModel::observeWorkshopRegistrations,
+            onSaveWorkshop = viewModel::saveWorkshop,
+            onToggleActive = viewModel::toggleWorkshopActive,
+            onDeleteWorkshop = viewModel::deleteWorkshop,
+            onBack = { showWorkshopsCenter = false }
+        )
+        return
+    }
+
+    if (showSupportCenter && accessState is AdminAccessState.Authorized) {
+        AdminSupportScreen(
+            ticketsState = supportTicketsState,
+            actionLoading = actionLoading,
+            onReplyTicket = viewModel::replyToSupportTicket,
+            onDeleteTicket = viewModel::deleteSupportTicket,
+            onBack = { showSupportCenter = false }
+        )
+        return
+    }
 
     val clipboardManager = LocalClipboardManager.current
     val createCsvDocumentLauncher = rememberLauncherForActivityResult(
@@ -277,6 +362,8 @@ fun AdminDashboardScreen(
         }
     }
 
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val useAdminRail = maxWidth >= 840.dp
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -284,11 +371,18 @@ fun AdminDashboardScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("إدارة Rawaj Dart المستقلة", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "إدارة Rawaj Dart المستقلة",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = currentUserEmail ?: "جلسة إدارة",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.8f)
+                            color = Color.White.copy(alpha = 0.8f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -301,6 +395,56 @@ fun AdminDashboardScreen(
                     }
                 },
                 actions = {
+                    if (accessState is AdminAccessState.Authorized) {
+                        IconButton(
+                            onClick = { showAnalyticsScreen = true },
+                            modifier = Modifier.testTag("admin_open_analytics_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Analytics,
+                                contentDescription = "التحليلات التنفيذية وتقرير PDF",
+                                tint = Color.White,
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = { showWorkshopsCenter = true },
+                            modifier = Modifier.testTag("admin_open_workshops_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = "إدارة الورش المباشرة",
+                                tint = Color.White,
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = { showSupportCenter = true },
+                            modifier = Modifier.testTag("admin_open_support_button")
+                        ) {
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                Icon(
+                                    imageVector = Icons.Default.SupportAgent,
+                                    contentDescription = if (openSupportCount > 0) "تذاكر الدعم ($openSupportCount مفتوحة)" else "تذاكر الدعم الأكاديمي",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                if (openSupportCount > 0) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = RawajGold
+                                    ) {
+                                        Text(
+                                            text = if (openSupportCount > 9) "9+" else "$openSupportCount",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = AdminPrimary,
+                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     IconButton(onClick = { signOutFromApp(credentialManager, scope) }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Logout,
@@ -317,53 +461,92 @@ fun AdminDashboardScreen(
             )
         },
         bottomBar = {
-            if (accessState is AdminAccessState.Authorized) {
+            if (accessState is AdminAccessState.Authorized && !useAdminRail) {
                 NavigationBar(containerColor = Color.White) {
                     NavigationBarItem(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
                         icon = { Icon(Icons.Default.Groups, contentDescription = "الطلاب") },
-                        label = { Text("الطلاب") },
+                        label = { Text("الطلاب", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.testTag("admin_tab_students")
                     )
                     NavigationBarItem(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
                         icon = { Icon(Icons.Default.FolderCopy, contentDescription = "المشاريع") },
-                        label = { Text("المشاريع") },
+                        label = { Text("المشاريع", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.testTag("admin_tab_projects")
                     )
                     NavigationBarItem(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
                         icon = { Icon(Icons.Default.MenuBook, contentDescription = "الدروس") },
-                        label = { Text("الدروس") },
+                        label = { Text("الدروس", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.testTag("admin_tab_lessons")
                     )
                     NavigationBarItem(
                         selected = selectedTab == 3,
                         onClick = { selectedTab = 3 },
                         icon = { Icon(Icons.Default.Quiz, contentDescription = "التقييمات") },
-                        label = { Text("التقييمات") },
+                        label = { Text("التقييمات", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.testTag("admin_tab_assessments")
                     )
                     NavigationBarItem(
                         selected = selectedTab == 4,
                         onClick = { selectedTab = 4 },
                         icon = { Icon(Icons.Default.Campaign, contentDescription = "الإعلانات") },
-                        label = { Text("الإعلانات") },
+                        label = { Text("الإعلانات", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.testTag("admin_tab_announcements")
                     )
                 }
             }
         }
     ) { innerPadding ->
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.TopCenter
+                .padding(innerPadding)
         ) {
+            if (accessState is AdminAccessState.Authorized && useAdminRail) {
+                NavigationRail(containerColor = Color.White) {
+                    NavigationRailItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Icon(Icons.Default.Groups, contentDescription = "الطلاب") },
+                        label = { Text("الطلاب") }
+                    )
+                    NavigationRailItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Default.FolderCopy, contentDescription = "المشاريع") },
+                        label = { Text("المشاريع") }
+                    )
+                    NavigationRailItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        icon = { Icon(Icons.Default.MenuBook, contentDescription = "الدروس") },
+                        label = { Text("الدروس") }
+                    )
+                    NavigationRailItem(
+                        selected = selectedTab == 3,
+                        onClick = { selectedTab = 3 },
+                        icon = { Icon(Icons.Default.Quiz, contentDescription = "التقييمات") },
+                        label = { Text("التقييمات") }
+                    )
+                    NavigationRailItem(
+                        selected = selectedTab == 4,
+                        onClick = { selectedTab = 4 },
+                        icon = { Icon(Icons.Default.Campaign, contentDescription = "الإعلانات") },
+                        label = { Text("الإعلانات") }
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
             when (val access = accessState) {
                 AdminAccessState.Checking -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -371,6 +554,12 @@ fun AdminDashboardScreen(
                     }
                 }
                 is AdminAccessState.Denied -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        contentAlignment = Alignment.Center
+                    ) {
                     Card(
                         modifier = Modifier
                             .padding(20.dp)
@@ -417,6 +606,7 @@ fun AdminDashboardScreen(
                                 }
                             }
                         }
+                    }
                     }
                 }
                 AdminAccessState.Authorized -> {
@@ -472,6 +662,191 @@ fun AdminDashboardScreen(
                                     accent = RawajSuccess,
                                     modifier = Modifier.weight(1f)
                                 )
+                            }
+                        }
+
+                        // Support Center Quick Banner Card
+                        item {
+                            Card(
+                                onClick = { showSupportCenter = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("admin_support_banner_card"),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (openSupportCount > 0) RawajGold else AdminPrimary.copy(alpha = 0.22f)
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (openSupportCount > 0) RawajGold.copy(alpha = 0.16f) else AdminPrimary.copy(alpha = 0.12f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.SupportAgent,
+                                            contentDescription = null,
+                                            tint = if (openSupportCount > 0) RawajGold else AdminPrimary,
+                                            modifier = Modifier
+                                                .padding(10.dp)
+                                                .size(22.dp)
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "مركز الدعم وتذاكر الطلاب",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = AdminPrimary
+                                        )
+                                        Text(
+                                            text = if (openSupportCount > 0) {
+                                                "لديك $openSupportCount تذكرة مفتوحة بانتظار رد الإدارة"
+                                            } else {
+                                                "استعرض جميع استفسارات الطلاب والردود الرسمية"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = if (openSupportCount > 0) RawajGold else AdminAccent.copy(alpha = 0.15f)
+                                    ) {
+                                        Text(
+                                            text = if (openSupportCount > 0) "$openSupportCount جديدة" else "فتح",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (openSupportCount > 0) Color.White else AdminAccent,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Live Workshops Quick Banner Card
+                        item {
+                            Card(
+                                onClick = { showWorkshopsCenter = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("admin_workshops_banner_card"),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                border = BorderStroke(1.dp, AdminAccent.copy(alpha = 0.28f))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = AdminAccent.copy(alpha = 0.14f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CalendarMonth,
+                                            contentDescription = null,
+                                            tint = AdminAccent,
+                                            modifier = Modifier
+                                                .padding(10.dp)
+                                                .size(22.dp)
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "إدارة الورش المباشرة والفعاليات",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = AdminPrimary
+                                        )
+                                        Text(
+                                            text = if (activeWorkshopsCount > 0) {
+                                                "$activeWorkshopsCount ورشة نشطة (قادمة أو مباشرة) • إدارة الحجوزات"
+                                            } else {
+                                                "أنشئ ورشاً مباشرة للطلاب وتابع قائمة المسجلين"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = AdminAccent.copy(alpha = 0.15f)
+                                    ) {
+                                        Text(
+                                            text = "إدارة",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = AdminAccent,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Executive Analytics & PDF Report Quick Banner Card
+                        item {
+                            Card(
+                                onClick = { showAnalyticsScreen = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("admin_analytics_banner_card"),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                border = BorderStroke(1.dp, AdminPrimary.copy(alpha = 0.28f))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = AdminPrimary.copy(alpha = 0.12f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Analytics,
+                                            contentDescription = null,
+                                            tint = AdminPrimary,
+                                            modifier = Modifier
+                                                .padding(10.dp)
+                                                .size(22.dp)
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "تحليلات الأكاديمية والتقرير التنفيذي PDF",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = AdminPrimary
+                                        )
+                                        Text(
+                                            text = "مؤشر صحة الأكاديمية ${analyticsReport.academyHealthScore}% • تصدير تقرير PDF رسمي",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = AdminPrimary.copy(alpha = 0.12f)
+                                    ) {
+                                        Text(
+                                            text = "${analyticsReport.academyHealthScore}%",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = AdminPrimary,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -877,7 +1252,9 @@ fun AdminDashboardScreen(
                     }
                 }
             }
+            }
         }
+    }
     }
 
     studentNoteDialogTarget?.let { (student, targetStatus) ->

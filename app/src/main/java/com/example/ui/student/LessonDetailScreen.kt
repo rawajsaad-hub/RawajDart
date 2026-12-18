@@ -389,10 +389,15 @@ fun LessonDetailScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = if (lesson.track == DiplomaTrack.FLUTTER) {
-                                "مختبر التطبيق العملي بـ Flutter & Dart"
-                            } else {
-                                "مختبر التطبيق العملي بلغة Dart"
+                            text = when (lesson.track) {
+                                DiplomaTrack.FLUTTER -> "مختبر التطبيق العملي بـ Flutter & Dart"
+                                DiplomaTrack.HTML -> "مختبر التطبيق العملي بلغة HTML5"
+                                DiplomaTrack.CSS -> "مختبر التطبيق العملي بلغة CSS3"
+                                DiplomaTrack.BOOTSTRAP -> "مختبر التطبيق العملي بإطار Bootstrap 5"
+                                DiplomaTrack.JAVASCRIPT -> "مختبر التطبيق العملي بلغة JavaScript"
+                                DiplomaTrack.KOTLIN -> "مختبر التطبيق العملي بلغة Kotlin"
+                                DiplomaTrack.PYTHON -> "مختبر التطبيق العملي بلغة Python 3"
+                                DiplomaTrack.DART -> "مختبر التطبيق العملي بلغة Dart"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground
@@ -405,27 +410,42 @@ fun LessonDetailScreen(
                     }
                 }
 
-                // Hands-on Coding Challenge (Write Dart/Flutter Code Yourself)
+                // Hands-on Coding Challenge (Write Code Yourself)
                 item {
                     val quickTokens = remember(lesson.track) {
-                        if (lesson.track == DiplomaTrack.FLUTTER) {
-                            listOf(
-                                "StatelessWidget",
-                                "StatefulWidget",
-                                "Widget build(",
-                                "Scaffold(",
-                                "Column(",
-                                "Row(",
-                                "Expanded(",
-                                "setState(() {",
-                                "const ",
-                                "final ",
-                                "=> ",
-                                "{",
-                                "}"
+                        when (lesson.track) {
+                            DiplomaTrack.FLUTTER -> listOf(
+                                "StatelessWidget", "StatefulWidget", "Widget build(", "Scaffold(",
+                                "Column(", "Row(", "Expanded(", "setState(() {", "const ", "final ", "=> ", "{", "}"
                             )
-                        } else {
-                            listOf("void main() {", "print('');", "final ", "var ", "class ", "if () {", "for () {", "=> ", ";", "{", "}")
+                            DiplomaTrack.HTML -> listOf(
+                                "<!DOCTYPE html>", "<html lang=\"ar\" dir=\"rtl\">", "<header>", "<main>",
+                                "<section>", "<article>", "<h1></h1>", "<p></p>", "<a href=\"\"></a>", "<form>", "<input required>"
+                            )
+                            DiplomaTrack.CSS -> listOf(
+                                "display: grid;", "display: flex;", "grid-template-columns: ", "gap: 16px;",
+                                "padding: 16px;", "border-radius: 16px;", "@media (max-width: 600px)", ":root {", "var(--", "transition: "
+                            )
+                            DiplomaTrack.BOOTSTRAP -> listOf(
+                                "<div class=\"container\">", "<div class=\"row g-4\">", "<div class=\"col-md-6\">",
+                                "class=\"btn btn-primary\"", "class=\"card h-100\"", "class=\"d-flex gap-2\"",
+                                "data-bs-toggle=\"modal\"", "data-bs-theme=\"dark\"", "--bs-primary: ", "bootstrap.Modal.getOrCreateInstance("
+                            )
+                            DiplomaTrack.JAVASCRIPT -> listOf(
+                                "const ", "let ", "async function ", "await fetch(", "=> ", "console.log(",
+                                "document.querySelector(", "addEventListener(", "try {", "} catch (e) {", ".map(", ".filter("
+                            )
+                            DiplomaTrack.KOTLIN -> listOf(
+                                "fun main() {", "val ", "var ", "data class ", "sealed interface ", "suspend fun ",
+                                "when (", "println(", "?: ", "?.", "listOf(", "{", "}"
+                            )
+                            DiplomaTrack.PYTHON -> listOf(
+                                "def ", "async def ", "class ", "@dataclass", "match ", "case ",
+                                "with open(", "for x in ", "print(f\"", "try:", "except ", "return ", "yield "
+                            )
+                            DiplomaTrack.DART -> listOf(
+                                "void main() {", "print('');", "final ", "var ", "class ", "if () {", "for () {", "=> ", ";", "{", "}"
+                            )
                         }
                     }
                     Card(

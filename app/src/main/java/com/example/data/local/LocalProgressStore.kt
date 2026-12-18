@@ -87,6 +87,8 @@ class LocalProgressStore(private val context: Context) {
         val REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
         val REMINDER_MINUTE = intPreferencesKey("daily_reminder_minute")
         val REMINDER_STREAK_RESCUE = booleanPreferencesKey("daily_reminder_streak_rescue")
+        val REMINDER_FLASHCARDS_ALERT = booleanPreferencesKey("daily_reminder_flashcards_alert")
+        val READ_NOTIFICATION_IDS = stringSetPreferencesKey("read_notification_ids")
         val INTERVIEW_MASTERED_IDS = stringSetPreferencesKey("interview_mastered_ids")
         val INTERVIEW_SCORES_JSON = stringPreferencesKey("interview_best_scores_json")
         val FLASHCARD_REVIEWS_JSON = stringPreferencesKey("flashcard_reviews_json")
@@ -118,8 +120,13 @@ class LocalProgressStore(private val context: Context) {
             enabled = prefs[Keys.REMINDER_ENABLED] ?: false,
             hour = (prefs[Keys.REMINDER_HOUR] ?: 20).coerceIn(0, 23),
             minute = (prefs[Keys.REMINDER_MINUTE] ?: 0).coerceIn(0, 59),
-            streakRescueEnabled = prefs[Keys.REMINDER_STREAK_RESCUE] ?: true
+            streakRescueEnabled = prefs[Keys.REMINDER_STREAK_RESCUE] ?: true,
+            flashcardsAlertEnabled = prefs[Keys.REMINDER_FLASHCARDS_ALERT] ?: true
         )
+    }
+
+    val readNotificationIdsFlow: Flow<Set<String>> = context.progressDataStore.data.map { prefs ->
+        prefs[Keys.READ_NOTIFICATION_IDS] ?: emptySet()
     }
 
     val interviewProgressFlow: Flow<InterviewProgressSnapshot> = context.progressDataStore.data.map { prefs ->
@@ -308,6 +315,23 @@ class LocalProgressStore(private val context: Context) {
             prefs[Keys.REMINDER_HOUR] = settings.hour.coerceIn(0, 23)
             prefs[Keys.REMINDER_MINUTE] = settings.minute.coerceIn(0, 59)
             prefs[Keys.REMINDER_STREAK_RESCUE] = settings.streakRescueEnabled
+            prefs[Keys.REMINDER_FLASHCARDS_ALERT] = settings.flashcardsAlertEnabled
+        }
+    }
+
+    suspend fun markNotificationRead(notificationId: String) {
+        if (notificationId.isBlank()) return
+        context.progressDataStore.edit { prefs ->
+            val current = prefs[Keys.READ_NOTIFICATION_IDS] ?: emptySet()
+            prefs[Keys.READ_NOTIFICATION_IDS] = (current + notificationId).toList().takeLast(120).toSet()
+        }
+    }
+
+    suspend fun markAllNotificationsRead(notificationIds: Collection<String>) {
+        if (notificationIds.isEmpty()) return
+        context.progressDataStore.edit { prefs ->
+            val current = prefs[Keys.READ_NOTIFICATION_IDS] ?: emptySet()
+            prefs[Keys.READ_NOTIFICATION_IDS] = (current + notificationIds).toList().takeLast(120).toSet()
         }
     }
 

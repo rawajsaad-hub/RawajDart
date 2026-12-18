@@ -251,6 +251,130 @@ data class LeaderboardEntry(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+enum class SupportTicketCategory(val raw: String, val labelAr: String) {
+    ACADEMIC("academic", "استفسار أكاديمي"),
+    PROJECT_REVIEW("project_review", "مراجعة مشروع"),
+    CERTIFICATE("certificate", "الشهادات والقيد"),
+    TECHNICAL("technical", "دعم تقني");
+
+    companion object {
+        fun fromRaw(value: String?): SupportTicketCategory =
+            entries.firstOrNull { it.raw == value } ?: ACADEMIC
+    }
+}
+
+enum class SupportTicketStatus(val raw: String, val labelAr: String) {
+    OPEN("open", "مفتوحة"),
+    ANSWERED("answered", "تم الرد"),
+    CLOSED("closed", "مغلقة");
+
+    companion object {
+        fun fromRaw(value: String?): SupportTicketStatus =
+            entries.firstOrNull { it.raw == value } ?: OPEN
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class SupportTicket(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val studentName: String = "",
+    val studentUsername: String = "",
+    val category: String = SupportTicketCategory.ACADEMIC.raw,
+    val subject: String = "",
+    val message: String = "",
+    val status: String = SupportTicketStatus.OPEN.raw,
+    val adminReply: String? = null,
+    val repliedBy: String? = null,
+    val studentFollowUp: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null,
+    @ServerTimestamp val repliedAt: Timestamp? = null
+) {
+    val categoryEnum: SupportTicketCategory
+        get() = SupportTicketCategory.fromRaw(category)
+
+    val statusEnum: SupportTicketStatus
+        get() = SupportTicketStatus.fromRaw(status)
+}
+
+enum class WorkshopTrack(val raw: String, val labelAr: String) {
+    DART("dart", "مسار Dart"),
+    FLUTTER("flutter", "مسار Flutter"),
+    CAREER("career", "المسار المهني"),
+    GENERAL("general", "جلسة عامة");
+
+    companion object {
+        fun fromRaw(value: String?): WorkshopTrack =
+            entries.firstOrNull { it.raw == value } ?: GENERAL
+    }
+}
+
+enum class WorkshopStatus(val raw: String, val labelAr: String) {
+    UPCOMING("upcoming", "قادمة"),
+    LIVE("live", "مباشر الآن"),
+    COMPLETED("completed", "منتهية");
+
+    companion object {
+        fun fromRaw(value: String?): WorkshopStatus =
+            entries.firstOrNull { it.raw == value } ?: UPCOMING
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class AcademyWorkshop(
+    @DocumentId val id: String = "",
+    val createdBy: String = "",
+    val title: String = "",
+    val description: String = "",
+    val instructorName: String = "",
+    val track: String = WorkshopTrack.GENERAL.raw,
+    val scheduleLabel: String = "",
+    val durationMinutes: Long = 60L,
+    val maxSeats: Long = 50L,
+    val attendeesCount: Long = 0L,
+    val meetingUrl: String = "",
+    val status: String = WorkshopStatus.UPCOMING.raw,
+    val active: Boolean = true,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    val trackEnum: WorkshopTrack
+        get() = WorkshopTrack.fromRaw(track)
+
+    val statusEnum: WorkshopStatus
+        get() = WorkshopStatus.fromRaw(status)
+
+    val seatsRemaining: Int
+        get() = (maxSeats - attendeesCount).coerceAtLeast(0L).toInt()
+
+    val isFull: Boolean
+        get() = attendeesCount >= maxSeats
+}
+
+@Keep
+@IgnoreExtraProperties
+data class WorkshopRegistration(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val studentName: String = "",
+    val studentUsername: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class DiplomaTrackAccessConfig(
+    @DocumentId val id: String = "",
+    val trackId: String = "",
+    val unrestricted: Boolean = false,
+    val updatedBy: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>

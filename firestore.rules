@@ -62,11 +62,11 @@ service cloud.firestore {
              data.passwordHash is string && data.passwordHash.size() >= 32 && data.passwordHash.size() <= 128 &&
              data.passwordSalt is string && data.passwordSalt.size() >= 16 && data.passwordSalt.size() <= 64 &&
              (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300)) &&
-             data.completedLessons is list && data.completedLessons.size() <= 100 &&
+             data.completedLessons is list && data.completedLessons.size() <= 300 &&
              (data.completedLessons.size() == 0 || data.completedLessons[0] is string) &&
-             data.completedProjects is list && data.completedProjects.size() <= 20 &&
+             data.completedProjects is list && data.completedProjects.size() <= 50 &&
              (data.completedProjects.size() == 0 || data.completedProjects[0] is string) &&
-             (!('passedLevelQuizzes' in data) || (data.passedLevelQuizzes is list && data.passedLevelQuizzes.size() <= 10 && (data.passedLevelQuizzes.size() == 0 || data.passedLevelQuizzes[0] is string))) &&
+             (!('passedLevelQuizzes' in data) || (data.passedLevelQuizzes is list && data.passedLevelQuizzes.size() <= 40 && (data.passedLevelQuizzes.size() == 0 || data.passedLevelQuizzes[0] is string))) &&
              (!('completedChallenges' in data) || (data.completedChallenges is list && data.completedChallenges.size() <= 50 && (data.completedChallenges.size() == 0 || data.completedChallenges[0] is string))) &&
              (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000)) &&
              (!('lastActivityEpochDay' in data) || (data.lastActivityEpochDay is int && data.lastActivityEpochDay >= 0 && data.lastActivityEpochDay <= 100000));
@@ -176,12 +176,49 @@ service cloud.firestore {
              data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 50000 &&
              data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
              data.unlockedBadgesCount is int && data.unlockedBadgesCount >= 0 && data.unlockedBadgesCount <= 20 &&
-             data.completedLessonsCount is int && data.completedLessonsCount >= 0 && data.completedLessonsCount <= 150 &&
+             data.completedLessonsCount is int && data.completedLessonsCount >= 0 && data.completedLessonsCount <= 300 &&
              data.completedChallengesCount is int && data.completedChallengesCount >= 0 && data.completedChallengesCount <= 100 &&
-             data.completedProjectsCount is int && data.completedProjectsCount >= 0 && data.completedProjectsCount <= 30 &&
+             data.completedProjectsCount is int && data.completedProjectsCount >= 0 && data.completedProjectsCount <= 50 &&
              data.approvedStudent is bool &&
              data.cheersCount is int && data.cheersCount >= 0 && data.cheersCount <= 100000 &&
              data.visible is bool;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+             data.studentUsername is string && data.studentUsername.size() <= 40 &&
+             data.category in ['academic', 'project_review', 'certificate', 'technical'] &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 120 &&
+             data.message is string && data.message.size() >= 10 && data.message.size() <= 1500 &&
+             data.status in ['open', 'answered', 'closed'] &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1500)) &&
+             (!('repliedBy' in data) || (data.repliedBy is string && data.repliedBy.size() <= 128)) &&
+             (!('studentFollowUp' in data) || (data.studentFollowUp is string && data.studentFollowUp.size() <= 1000)) &&
+             (!('repliedAt' in data) || (data.repliedAt is timestamp && data.repliedAt <= request.time));
+    }
+
+    function isValidAcademyWorkshop(data) {
+      return data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.title is string && data.title.size() >= 4 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 10 && data.description.size() <= 1000 &&
+             data.instructorName is string && data.instructorName.size() >= 2 && data.instructorName.size() <= 80 &&
+             data.track in ['dart', 'flutter', 'career', 'general'] &&
+             data.scheduleLabel is string && data.scheduleLabel.size() >= 3 && data.scheduleLabel.size() <= 80 &&
+             data.durationMinutes is int && data.durationMinutes >= 15 && data.durationMinutes <= 300 &&
+             data.maxSeats is int && data.maxSeats >= 5 && data.maxSeats <= 500 &&
+             data.attendeesCount is int && data.attendeesCount >= 0 && data.attendeesCount <= data.maxSeats &&
+             data.meetingUrl is string && data.meetingUrl.size() <= 300 &&
+             (data.meetingUrl == '' || data.meetingUrl.matches('^https://[^\\s]+$')) &&
+             data.status in ['upcoming', 'live', 'completed'] &&
+             data.active is bool;
+    }
+
+    function isValidTrackAccessConfig(data, trackId) {
+      return data.trackId == trackId &&
+             data.trackId in ['dart', 'flutter', 'html', 'css', 'bootstrap', 'javascript', 'kotlin', 'python'] &&
+             data.unrestricted is bool &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
     }
 
     // --- COLLECTION RULES ---
@@ -727,6 +764,183 @@ service cloud.firestore {
                        incoming().updatedAt is timestamp &&
                        incoming().updatedAt <= request.time;
       allow delete: if isAdmin() && isValidId(counterId);
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() &&
+                    isValidId(ticketId) &&
+                    (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'open' &&
+                       !('adminReply' in incoming()) &&
+                       !('repliedBy' in incoming()) &&
+                       !('repliedAt' in incoming()) &&
+                       !('studentFollowUp' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'studentName', 'studentUsername', 'category',
+                         'subject', 'message', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'studentName', 'studentUsername', 'category',
+                         'subject', 'message', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'adminReply', 'repliedBy', 'repliedAt', 'updatedAt'
+                          ]) &&
+                          (!('repliedBy' in incoming()) || incoming().repliedBy == request.auth.uid)) ||
+                         (existing().userId == request.auth.uid &&
+                          incoming().status in ['open', 'closed'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'studentFollowUp', 'status', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /academy_workshops/{workshopId} {
+      allow get: if isSignedIn() &&
+                    isValidId(workshopId) &&
+                    (existing().active == true || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().active == true || isAdmin());
+
+      allow create: if isAdmin() &&
+                       isValidId(workshopId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().attendeesCount == 0 &&
+                       incoming().keys().hasAll([
+                         'createdBy', 'title', 'description', 'instructorName', 'track',
+                         'scheduleLabel', 'durationMinutes', 'maxSeats', 'attendeesCount',
+                         'meetingUrl', 'status', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'createdBy', 'title', 'description', 'instructorName', 'track',
+                         'scheduleLabel', 'durationMinutes', 'maxSeats', 'attendeesCount',
+                         'meetingUrl', 'status', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAcademyWorkshop(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(workshopId) &&
+                       isValidAcademyWorkshop(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         (isAdmin() &&
+                          incoming().attendeesCount == existing().attendeesCount &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'title', 'description', 'instructorName', 'track',
+                            'scheduleLabel', 'durationMinutes', 'maxSeats',
+                            'meetingUrl', 'status', 'active', 'updatedAt'
+                          ])) ||
+                         (existing().active == true &&
+                          existing().status in ['upcoming', 'live'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['attendeesCount', 'updatedAt']) &&
+                          (
+                            (incoming().attendeesCount == existing().attendeesCount + 1 &&
+                             incoming().attendeesCount <= existing().maxSeats &&
+                             !exists(/databases/$(database)/documents/academy_workshops/$(workshopId)/registrations/$(request.auth.uid)) &&
+                             existsAfter(/databases/$(database)/documents/academy_workshops/$(workshopId)/registrations/$(request.auth.uid))) ||
+                            (incoming().attendeesCount == existing().attendeesCount - 1 &&
+                             incoming().attendeesCount >= 0 &&
+                             exists(/databases/$(database)/documents/academy_workshops/$(workshopId)/registrations/$(request.auth.uid)) &&
+                             !existsAfter(/databases/$(database)/documents/academy_workshops/$(workshopId)/registrations/$(request.auth.uid)))
+                          ))
+                       );
+
+      allow delete: if isAdmin() && isValidId(workshopId);
+
+      match /registrations/{regUserId} {
+        allow get: if isSignedIn() &&
+                      isValidId(workshopId) &&
+                      isValidId(regUserId) &&
+                      (request.auth.uid == regUserId || isAdmin());
+
+        allow list: if isAdmin() && isValidId(workshopId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(workshopId) &&
+                         isValidId(regUserId) &&
+                         request.auth.uid == regUserId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'studentName', 'studentUsername', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentName', 'studentUsername', 'createdAt']) &&
+                         incoming().studentName is string && incoming().studentName.size() >= 2 && incoming().studentName.size() <= 100 &&
+                         incoming().studentUsername is string && incoming().studentUsername.size() <= 40 &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         get(/databases/$(database)/documents/academy_workshops/$(workshopId)).data.active == true &&
+                         get(/databases/$(database)/documents/academy_workshops/$(workshopId)).data.status in ['upcoming', 'live'];
+
+        allow delete: if isSignedIn() &&
+                         isValidId(workshopId) &&
+                         isValidId(regUserId) &&
+                         (request.auth.uid == regUserId || isAdmin());
+      }
+    }
+
+    match /track_access_configs/{trackId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(trackId) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'trackId', 'unrestricted', 'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'trackId', 'unrestricted', 'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTrackAccessConfig(incoming(), trackId) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+                       isValidId(trackId) &&
+                       isValidTrackAccessConfig(incoming(), trackId) &&
+                       incoming().trackId == existing().trackId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'unrestricted', 'updatedBy', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(trackId);
     }
   }
 }

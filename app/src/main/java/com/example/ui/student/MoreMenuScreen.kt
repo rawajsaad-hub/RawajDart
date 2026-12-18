@@ -7,7 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,7 +21,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -27,6 +31,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ExpandLess
@@ -41,6 +46,7 @@ import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Widgets
@@ -105,6 +111,10 @@ fun MoreMenuBottomSheet(
     dailyFocusTargetMinutes: Int = 45,
     myLeaderboardRank: Int?,
     reminderSettings: DailyReminderSettings,
+    unreadNotificationsCount: Int = 0,
+    onOpenNotificationsInbox: () -> Unit = {},
+    onOpenSupportCenter: () -> Unit = {},
+    onOpenWorkshops: () -> Unit = {},
     onOpenInterviewPrep: () -> Unit,
     onOpenFlashcards: () -> Unit,
     onOpenCheatSheet: () -> Unit,
@@ -134,11 +144,16 @@ fun MoreMenuBottomSheet(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.testTag("more_menu_bottom_sheet")
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 680.dp)
+                    .navigationBarsPadding()
+            ) {
             // Sheet Header
             Row(
                 modifier = Modifier
@@ -200,6 +215,9 @@ fun MoreMenuBottomSheet(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -268,6 +286,19 @@ fun MoreMenuBottomSheet(
                                     onOpenPortfolio()
                                 },
                                 testTag = "more_portfolio_item"
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                            MoreMenuRowItem(
+                                title = "الورش المباشرة والفعاليات الأكاديمية",
+                                subtitle = "احجز مقعدك في جلسات المراجعة والورش التطبيقية الحيّة",
+                                icon = Icons.Default.CalendarMonth,
+                                iconContainerColor = RawajGoldContainer,
+                                iconTint = RawajGold,
+                                onClick = {
+                                    onDismiss()
+                                    onOpenWorkshops()
+                                },
+                                testTag = "more_workshops_item"
                             )
                             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                             // بطاقة مولّد التحديات الذكية AI (مطوية ومخفية داخل المزيد حتى الضغط عليها)
@@ -606,6 +637,36 @@ fun MoreMenuBottomSheet(
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             MoreMenuRowItem(
+                                title = "صندوق التنبيهات وتحديثات الإدارة",
+                                subtitle = if (unreadNotificationsCount > 0) {
+                                    "$unreadNotificationsCount تنبيه جديد • حالة القبول، المشاريع والتذكيرات"
+                                } else {
+                                    "تحديثات الإدارة وملاحظات المشاريع وتنبيهات الدراسة"
+                                },
+                                icon = Icons.Default.NotificationsActive,
+                                iconContainerColor = if (unreadNotificationsCount > 0) MaterialTheme.colorScheme.primaryContainer else RawajCyanContainer,
+                                iconTint = if (unreadNotificationsCount > 0) MaterialTheme.colorScheme.primary else RawajCyan,
+                                onClick = {
+                                    onDismiss()
+                                    onOpenNotificationsInbox()
+                                },
+                                testTag = "more_notifications_inbox_item"
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                            MoreMenuRowItem(
+                                title = "مركز الدعم والتواصل الأكاديمي",
+                                subtitle = "افتح تذكرة دعم أو تابع ردود الإدارة على استفساراتك",
+                                icon = Icons.Default.SupportAgent,
+                                iconContainerColor = RawajCyanContainer,
+                                iconTint = RawajCyan,
+                                onClick = {
+                                    onDismiss()
+                                    onOpenSupportCenter()
+                                },
+                                testTag = "more_support_center_item"
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                            MoreMenuRowItem(
                                 title = "التنبيهات اليومية وحماية السلسلة",
                                 subtitle = if (reminderSettings.enabled) {
                                     "مفعّلة يومياً الساعة ${reminderSettings.formattedTimeAr}"
@@ -639,6 +700,7 @@ fun MoreMenuBottomSheet(
                 }
 
                 item { Spacer(Modifier.height(12.dp)) }
+            }
             }
         }
     }

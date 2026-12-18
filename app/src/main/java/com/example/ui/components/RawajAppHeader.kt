@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Widgets
@@ -61,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -100,6 +104,10 @@ fun RawajAppHeader(
     todayFocusMinutes: Int,
     dailyFocusTargetMinutes: Int,
     savedCodesCount: Int,
+    unreadNotificationsCount: Int = 0,
+    onOpenNotificationsInbox: () -> Unit = {},
+    onOpenSupportCenter: () -> Unit = {},
+    onOpenWorkshops: () -> Unit = {},
     onOpenDailyChallenges: () -> Unit,
     onOpenLeaderboard: () -> Unit,
     onOpenGlobalSearch: () -> Unit,
@@ -117,7 +125,8 @@ fun RawajAppHeader(
     onOpenBadgesGallery: () -> Unit,
     onToggleTheme: () -> Unit,
     onOpenReminderSettings: () -> Unit,
-    onOpenAdminPortal: () -> Unit
+    onOpenAdminPortal: () -> Unit,
+    showProgressStrip: Boolean = true
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val overallProgress = if (totalLessonsCount > 0) {
@@ -128,42 +137,49 @@ fun RawajAppHeader(
     val progressPercent = (overallProgress * 100).toInt()
     val isCurrentlyLight = themeMode == AppThemeMode.LIGHT
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
+    val headerBrush = Brush.horizontalGradient(
+        colors = listOf(Color(0xFF340042), Color(0xFF520863), Color(0xFF3A004A))
+    )
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("rawaj_app_header")
+            .background(headerBrush)
+            .testTag("rawaj_app_header"),
+        contentAlignment = Alignment.TopCenter
     ) {
+        val showSecondaryHeaderIcons = maxWidth >= 400.dp
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 980.dp)
                 .statusBarsPadding()
         ) {
-            // Row 1: App Logo + Brand Title + Screenshot Element Icons + Services & Settings Dropdown
+            // Row 1: Deep Plum Header with White Rounded Rawaj Brand Mark + Action Icons
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 4.dp),
+                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Brand Logo + Title
+                // Brand Logo (White Rounded Square with Rawaj Winged Mark) + Title
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                        modifier = Modifier.size(38.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color.White,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.size(44.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.rawaj_icon_src_1797067336017),
-                            contentDescription = "شعار تطبيق Rawaj Dart",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        AppAssetImage(
+                            assetPath = AppImagePaths.LOGO_MARK,
+                            contentDescription = "شعار أكاديمية رواج",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.padding(5.dp)
                         )
                     }
                     Column(
@@ -174,61 +190,89 @@ fun RawajAppHeader(
                             text = "Rawaj Dart",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = sectionSubtitle,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = 0.80f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                // Header Action Icons (Daily Challenge, Leaderboard, Global Search, Dropdown Menu)
+                // Header Action Icons (Notifications, Daily Challenge, Leaderboard, Search, Menu)
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 1. Daily Challenge Icon (from screenshot)
                     IconButton(
-                        onClick = onOpenDailyChallenges,
-                        modifier = Modifier.testTag("header_daily_challenge_button")
+                        onClick = onOpenNotificationsInbox,
+                        modifier = Modifier.testTag("header_notifications_inbox_button")
                     ) {
                         Box(contentAlignment = Alignment.TopEnd) {
                             Icon(
-                                imageVector = Icons.Default.LocalFireDepartment,
-                                contentDescription = if (isTodayChallengeSolved) "تحدي اليوم مكتمل" else "تحدي اليوم",
-                                tint = if (isTodayChallengeSolved) RawajSuccess else RawajGold,
+                                imageVector = if (unreadNotificationsCount > 0) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
+                                contentDescription = if (unreadNotificationsCount > 0) "صندوق التنبيهات ($unreadNotificationsCount غير مقروء)" else "صندوق التنبيهات",
+                                tint = Color.White,
                                 modifier = Modifier.size(23.dp)
                             )
-                            if (!isTodayChallengeSolved) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(RawajGold)
-                                )
+                            if (unreadNotificationsCount > 0) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = RawajGold,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                ) {
+                                    Text(
+                                        text = if (unreadNotificationsCount > 9) "9+" else "$unreadNotificationsCount",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF2D0438),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }
 
-                    // 2. Leaderboard Icon (from screenshot)
-                    IconButton(
-                        onClick = onOpenLeaderboard,
-                        modifier = Modifier.testTag("header_leaderboard_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Leaderboard,
-                            contentDescription = "لوحة المتصدرين",
-                            tint = RawajGold,
-                            modifier = Modifier.size(22.dp)
-                        )
+                    if (showSecondaryHeaderIcons) {
+                        IconButton(
+                            onClick = onOpenDailyChallenges,
+                            modifier = Modifier.testTag("header_daily_challenge_button")
+                        ) {
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                Icon(
+                                    imageVector = Icons.Default.LocalFireDepartment,
+                                    contentDescription = if (isTodayChallengeSolved) "تحدي اليوم مكتمل" else "تحدي اليوم",
+                                    tint = if (isTodayChallengeSolved) Color(0xFF6EE7B7) else Color(0xFFFCD34D),
+                                    modifier = Modifier.size(23.dp)
+                                )
+                                if (!isTodayChallengeSolved) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFFCD34D))
+                                    )
+                                }
+                            }
+                        }
+
+                        IconButton(
+                            onClick = onOpenLeaderboard,
+                            modifier = Modifier.testTag("header_leaderboard_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Leaderboard,
+                                contentDescription = "لوحة المتصدرين",
+                                tint = Color(0xFFFCD34D),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
 
-                    // 3. Global Curriculum Search Icon
                     IconButton(
                         onClick = onOpenGlobalSearch,
                         modifier = Modifier.testTag("open_global_search_button")
@@ -236,12 +280,11 @@ fun RawajAppHeader(
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "البحث الشامل في المنهج",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = Color.White,
                             modifier = Modifier.size(22.dp)
                         )
                     }
 
-                    // 4. Dropdown Menu Icon for Services & Settings
                     Box {
                         IconButton(
                             onClick = { menuExpanded = true },
@@ -250,7 +293,7 @@ fun RawajAppHeader(
                             Icon(
                                 imageVector = Icons.Default.Menu,
                                 contentDescription = "قائمة الإعدادات والخدمات",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = Color.White,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -309,6 +352,30 @@ fun RawajAppHeader(
                             DropdownSectionLabel("الخدمات والأدوات التعليمية")
 
                             HeaderDropdownItem(
+                                title = "تحدي اليوم البرمجي",
+                                subtitle = if (isTodayChallengeSolved) "أتممت تحدي اليوم بنجاح ✓" else "حل التحدي اليومي واحمِ سلسلتك",
+                                icon = Icons.Default.LocalFireDepartment,
+                                iconContainer = RawajGoldContainer,
+                                iconTint = RawajGold,
+                                testTag = "header_menu_daily_challenge",
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenDailyChallenges()
+                                }
+                            )
+                            HeaderDropdownItem(
+                                title = "لوحة المتصدرين",
+                                subtitle = "نافس زملاءك وتابع ترتيبك في الأكاديمية",
+                                icon = Icons.Default.Leaderboard,
+                                iconContainer = RawajGoldContainer,
+                                iconTint = RawajGold,
+                                testTag = "header_menu_leaderboard",
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenLeaderboard()
+                                }
+                            )
+                            HeaderDropdownItem(
                                 title = "المعلّم الذكي التفاعلي (AI Tutor)",
                                 subtitle = "شرح فوري، تصحيح كود وتحليل صور Dart & Flutter",
                                 icon = Icons.Default.AutoAwesome,
@@ -330,6 +397,18 @@ fun RawajAppHeader(
                                 onClick = {
                                     menuExpanded = false
                                     onOpenPortfolio()
+                                }
+                            )
+                            HeaderDropdownItem(
+                                title = "الورش المباشرة والفعاليات",
+                                subtitle = "احجز مقعدك في جلسات Dart & Flutter المباشرة",
+                                icon = Icons.Default.CalendarMonth,
+                                iconContainer = RawajGoldContainer,
+                                iconTint = RawajGold,
+                                testTag = "header_menu_workshops",
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenWorkshops()
                                 }
                             )
 
@@ -460,15 +539,31 @@ fun RawajAppHeader(
                                 }
                             )
                             HeaderDropdownItem(
-                                title = "التنبيهات اليومية وحماية السلسلة",
-                                subtitle = if (reminderSettings.enabled) "مفعّلة يومياً الساعة ${reminderSettings.formattedTimeAr}" else "متوقفة • اضغط للضبط",
-                                icon = if (reminderSettings.enabled) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
-                                iconContainer = if (reminderSettings.enabled) RawajSuccessContainer else RawajGoldContainer,
-                                iconTint = if (reminderSettings.enabled) RawajSuccess else RawajGold,
+                                title = "صندوق التنبيهات وتذكيرات الدراسة",
+                                subtitle = when {
+                                    unreadNotificationsCount > 0 -> "$unreadNotificationsCount تنبيه جديد • تذكير يومي ${if (reminderSettings.enabled) reminderSettings.formattedTimeAr else "متوقف"}"
+                                    reminderSettings.enabled -> "التذكير مفعّل يومياً الساعة ${reminderSettings.formattedTimeAr}"
+                                    else -> "مراجعة تحديثات الإدارة وضبط التذكيرات"
+                                },
+                                icon = if (unreadNotificationsCount > 0 || reminderSettings.enabled) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
+                                iconContainer = if (unreadNotificationsCount > 0) MaterialTheme.colorScheme.primaryContainer else if (reminderSettings.enabled) RawajSuccessContainer else RawajGoldContainer,
+                                iconTint = if (unreadNotificationsCount > 0) MaterialTheme.colorScheme.primary else if (reminderSettings.enabled) RawajSuccess else RawajGold,
                                 testTag = "open_reminder_settings_button",
                                 onClick = {
                                     menuExpanded = false
-                                    onOpenReminderSettings()
+                                    onOpenNotificationsInbox()
+                                }
+                            )
+                            HeaderDropdownItem(
+                                title = "مركز الدعم والتواصل الأكاديمي",
+                                subtitle = "أرسل استفسارك وتابع ردود إدارة الأكاديمية",
+                                icon = Icons.Default.SupportAgent,
+                                iconContainer = RawajCyanContainer,
+                                iconTint = RawajCyan,
+                                testTag = "header_menu_support_center",
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenSupportCenter()
                                 }
                             )
                             HeaderDropdownItem(
@@ -500,122 +595,118 @@ fun RawajAppHeader(
                 }
             }
 
-            // Row 2: Compact Overall Progress + Diploma Status Strip (from screenshot)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+            if (showProgressStrip) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "التقدم العام ($doneLessonsCount من $totalLessonsCount)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "$progressPercent%",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    LinearProgressIndicator(
-                        progress = { overallProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(50)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                }
-
-                when {
-                    isGuest -> Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(50))
-                            .clickable(onClick = onOpenDiplomaTab)
-                            .testTag("guest_status_pill")
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.WorkspacePremium,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
+                            Text(
+                                text = "التقدم العام ($doneLessonsCount من $totalLessonsCount)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "زائر • سجل للدبلوم",
+                                text = "$progressPercent%",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFFCD34D)
                             )
                         }
+                        LinearProgressIndicator(
+                            progress = { overallProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(50)),
+                            color = Color(0xFFFCD34D),
+                            trackColor = Color.White.copy(alpha = 0.22f)
+                        )
                     }
-                    diplomaProfile != null -> Box(
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(50))
-                            .clickable(onClick = onOpenDiplomaTab)
-                    ) {
-                        ApprovalStatusBadge(status = diplomaProfile.statusEnum)
-                    }
-                    else -> Surface(
-                        shape = RoundedCornerShape(50),
-                        color = RawajGoldContainer,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(50))
-                            .clickable(onClick = onOpenDiplomaTab)
-                            .testTag("complete_diploma_pill")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+
+                    when {
+                        isGuest -> Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color.White.copy(alpha = 0.16f),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(50))
+                                .clickable(onClick = onOpenDiplomaTab)
+                                .testTag("guest_status_pill")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = RawajGold,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "أكمل التسجيل",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = RawajGold,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.WorkspacePremium,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFCD34D),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "زائر • سجل للدبلوم",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        diplomaProfile != null -> Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(50))
+                                .clickable(onClick = onOpenDiplomaTab)
+                        ) {
+                            ApprovalStatusBadge(status = diplomaProfile.statusEnum)
+                        }
+                        else -> Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFFCD34D),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(50))
+                                .clickable(onClick = onOpenDiplomaTab)
+                                .testTag("complete_diploma_pill")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = Color(0xFF2D0438),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "أكمل التسجيل",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF2D0438),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
             }
-
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-            )
         }
     }
 }

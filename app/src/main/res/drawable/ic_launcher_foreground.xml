@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/rawaj_icon_src_1797067336017"
+        android:drawable="@drawable/rawaj_launcher_icon"
         android:gravity="center" />
 </layer-list>

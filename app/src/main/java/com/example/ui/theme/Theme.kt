@@ -112,7 +112,7 @@ fun RawajDartTheme(
             val window = (view.context as? Activity)?.window
             if (window != null) {
                 val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightStatusBars = false
                 controller.isAppearanceLightNavigationBars = !isDark
             }
         }

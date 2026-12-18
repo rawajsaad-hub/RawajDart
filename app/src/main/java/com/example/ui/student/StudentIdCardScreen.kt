@@ -94,6 +94,9 @@ import com.example.data.model.DiplomaStudent
 import com.example.data.registration.RegistrationEngine
 import com.example.data.registration.StudentIdCardEngine
 import com.example.data.registration.StudentIdQrCodec
+import com.example.ui.components.AppAssetBitmapLoader
+import com.example.ui.components.AppAssetImage
+import com.example.ui.components.AppImagePaths
 import com.example.ui.components.ApprovalStatusBadge
 import com.example.ui.theme.RawajGold
 import com.example.ui.theme.RawajPlum
@@ -245,14 +248,17 @@ fun StudentIdCardScreen(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
+                                    color = Color.White,
                                     border = BorderStroke(1.5.dp, RawajGold),
                                     modifier = Modifier.size(44.dp)
                                 ) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.rawaj_icon_src_1797067336017),
+                                    AppAssetImage(
+                                        assetPath = AppImagePaths.LOGO_MARK,
                                         contentDescription = "شعار رواج Dart",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(4.dp)
                                     )
                                 }
                                 Column {
@@ -588,12 +594,34 @@ private fun renderStudentIdCardBitmap(
     }
     canvas.drawRoundRect(cardRect, 52f, 52f, borderPaint)
 
-    // Brand Logo
+    // Brand Logo (loaded from app/src/main/assets/images/logo/rawaj_logo_mark.png)
     runCatching {
-        val logoRaw = BitmapFactory.decodeResource(context.resources, R.drawable.rawaj_icon_src_1797067336017)
+        val logoRaw = AppAssetBitmapLoader.loadBitmap(context, AppImagePaths.LOGO_MARK)
         if (logoRaw != null) {
-            val logoScaled = Bitmap.createScaledBitmap(logoRaw, 128, 128, true)
-            canvas.drawBitmap(logoScaled, (width - 128) / 2f, 76f, null)
+            val badgeSize = 140f
+            val badgeLeft = (width - badgeSize) / 2f
+            val badgeTop = 70f
+            val badgeRect = RectF(badgeLeft, badgeTop, badgeLeft + badgeSize, badgeTop + badgeSize)
+            val badgeBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = AndroidColor.WHITE
+                style = Paint.Style.FILL
+            }
+            canvas.drawRoundRect(badgeRect, 28f, 28f, badgeBgPaint)
+            val badgeStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = AndroidColor.parseColor("#D4A537")
+                style = Paint.Style.STROKE
+                strokeWidth = 4f
+            }
+            canvas.drawRoundRect(badgeRect, 28f, 28f, badgeStrokePaint)
+
+            val logoSize = 112
+            val logoScaled = Bitmap.createScaledBitmap(logoRaw, logoSize, logoSize, true)
+            canvas.drawBitmap(
+                logoScaled,
+                badgeLeft + (badgeSize - logoSize) / 2f,
+                badgeTop + (badgeSize - logoSize) / 2f,
+                null
+            )
             if (logoScaled !== logoRaw) logoScaled.recycle()
             logoRaw.recycle()
         }

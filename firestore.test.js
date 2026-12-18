@@ -902,6 +902,284 @@ test("Smart Registration: accepted registration claims uniqueness keys, incremen
   );
 });
 
+test("Support tickets: student ownership, cross-user isolation, anti-forgery, and admin replies", async () => {
+  const unauth = testEnv.unauthenticatedContext().firestore();
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bob = testEnv.authenticatedContext(BOB_UID).firestore();
+  const admin = testEnv.authenticatedContext(ADMIN_UID, {
+    email: "saad@yem-acad.org",
+    email_verified: true,
+  }).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  const validTicket = {
+    userId: ALICE_UID,
+    studentName: "أحمد محمد",
+    studentUsername: "FL-2026-1001",
+    category: "project_review",
+    subject: "طلب مراجعة مشروع التخرج",
+    message: "أتممت مشروع التخرج وأرغب بمراجعة معمارية الكود قبل إصدار الشهادة.",
+    status: "open",
+    createdAt: ts,
+    updatedAt: ts,
+  };
+
+  // Unauthenticated cannot read or write
+  await assertFails(unauth.collection("support_tickets").doc("tk_1").set(validTicket));
+  await assertFails(unauth.collection("support_tickets").get());
+
+  // Student cannot forge answered status or pre-populated adminReply on create
+  await assertFails(
+    alice.collection("support_tickets").doc("tk_forged").set({
+      ...validTicket,
+      status: "answered",
+      adminReply: "تم الاعتماد",
+    })
+  );
+
+  // Student creates valid support ticket
+  await assertSucceeds(alice.collection("support_tickets").doc("tk_1").set(validTicket));
+
+  // Owner scoped list query succeeds; unfiltered student list query fails
+  await assertSucceeds(alice.collection("support_tickets").where("userId", "==", ALICE_UID).get());
+  await assertFails(alice.collection("support_tickets").get());
+
+  // Another student cannot read, update, or delete Alice's ticket
+  await assertFails(bob.collection("support_tickets").doc("tk_1").get());
+  await assertFails(bob.collection("support_tickets").doc("tk_1").update({
+    status: "closed",
+    updatedAt: new Date(Date.now() - 1000),
+  }));
+  await assertFails(bob.collection("support_tickets").doc("tk_1").delete());
+
+  // Student cannot forge adminReply on update
+  await assertFails(alice.collection("support_tickets").doc("tk_1").update({
+    adminReply: "رد مزيف",
+    status: "answered",
+    updatedAt: new Date(Date.now() - 1000),
+  }));
+
+  // Admin can list all tickets and post an official reply
+  await assertSucceeds(admin.collection("support_tickets").get());
+  await assertSucceeds(admin.collection("support_tickets").doc("tk_1").update({
+    status: "answered",
+    adminReply: "تمت مراجعة مشروعك بنجاح وهو مطابق لجميع معايير الدبلوم.",
+    repliedBy: ADMIN_UID,
+    repliedAt: new Date(Date.now() - 1000),
+    updatedAt: new Date(Date.now() - 1000),
+  }));
+
+  // Student can send a follow-up (reopening to open) and later close the ticket
+  await assertSucceeds(alice.collection("support_tickets").doc("tk_1").update({
+    studentFollowUp: "شكراً جزيلاً! هل أحتاج لإعادة رفع رابط GitHub؟",
+    status: "open",
+    updatedAt: new Date(Date.now() - 500),
+  }));
+  await assertSucceeds(alice.collection("support_tickets").doc("tk_1").update({
+    status: "closed",
+    updatedAt: new Date(Date.now() - 200),
+  }));
+});
+
+test("Academy workshops: admin-only creation/edits, student active-only list, atomic RSVP/cancel, and attendee privacy", async () => {
+  const unauth = testEnv.unauthenticatedContext().firestore();
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bob = testEnv.authenticatedContext(BOB_UID).firestore();
+  const admin = testEnv.authenticatedContext(ADMIN_UID, {
+    email: "saad@yem-acad.org",
+    email_verified: true,
+  }).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  const validWorkshop = (active = true, status = "upcoming", maxSeats = 30) => ({
+    createdBy: ADMIN_UID,
+    title: "ورشة بناء تطبيق Flutter بنظام Clean Architecture",
+    description: "جلسة تطبيقية مباشرة لبناء واجهات متجاوبة وإدارة الحالة باحترافية مع أسئلة مباشرة.",
+    instructorName: "م. سعد رواج",
+    track: "flutter",
+    scheduleLabel: "الخميس 25 ديسمبر • 8:00 مساءً",
+    durationMinutes: 90,
+    maxSeats,
+    attendeesCount: 0,
+    meetingUrl: "https://meet.google.com/abc-defg-hij",
+    status,
+    active,
+    createdAt: ts,
+    updatedAt: ts,
+  });
+
+  // Unauthenticated reads/writes fail
+  await assertFails(unauth.collection("academy_workshops").where("active", "==", true).get());
+  await assertFails(unauth.collection("academy_workshops").doc("ws_1").set(validWorkshop()));
+
+  // Student cannot create a workshop
+  await assertFails(
+    alice.collection("academy_workshops").doc("ws_student").set({
+      ...validWorkshop(),
+      createdBy: ALICE_UID,
+    })
+  );
+
+  // Admin cannot publish dangerous non-https meeting URL
+  await assertFails(
+    admin.collection("academy_workshops").doc("ws_bad_url").set({
+      ...validWorkshop(),
+      meetingUrl: "javascript:alert(1)",
+    })
+  );
+
+  // Admin creates active upcoming workshop and draft workshop
+  await assertSucceeds(admin.collection("academy_workshops").doc("ws_live").set(validWorkshop(true, "upcoming", 5)));
+  await assertSucceeds(admin.collection("academy_workshops").doc("ws_draft").set(validWorkshop(false, "upcoming", 20)));
+
+  // Student active-only query succeeds; unfiltered list and draft read fail
+  await assertSucceeds(alice.collection("academy_workshops").where("active", "==", true).get());
+  await assertFails(alice.collection("academy_workshops").get());
+  await assertFails(alice.collection("academy_workshops").doc("ws_draft").get());
+
+  // Student cannot inflate attendeesCount without registration marker
+  await assertFails(
+    alice.collection("academy_workshops").doc("ws_live").update({
+      attendeesCount: 1,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Atomic RSVP by Alice succeeds
+  const tsRsvp = new Date(Date.now() - 900);
+  const rsvpBatch = alice.batch();
+  rsvpBatch.set(
+    alice.collection("academy_workshops").doc("ws_live").collection("registrations").doc(ALICE_UID),
+    {
+      userId: ALICE_UID,
+      studentName: "أحمد محمد",
+      studentUsername: "FL-2026-1001",
+      createdAt: tsRsvp,
+    }
+  );
+  rsvpBatch.update(alice.collection("academy_workshops").doc("ws_live"), {
+    attendeesCount: 1,
+    updatedAt: tsRsvp,
+  });
+  await assertSucceeds(rsvpBatch.commit());
+
+  // Attendee privacy: Bob cannot read Alice's registration or list all registrations; Admin can list all
+  await assertFails(
+    bob.collection("academy_workshops").doc("ws_live").collection("registrations").doc(ALICE_UID).get()
+  );
+  await assertFails(
+    bob.collection("academy_workshops").doc("ws_live").collection("registrations").get()
+  );
+  await assertSucceeds(
+    admin.collection("academy_workshops").doc("ws_live").collection("registrations").get()
+  );
+
+  // Atomic cancellation by Alice succeeds
+  const cancelBatch = alice.batch();
+  cancelBatch.delete(
+    alice.collection("academy_workshops").doc("ws_live").collection("registrations").doc(ALICE_UID)
+  );
+  cancelBatch.update(alice.collection("academy_workshops").doc("ws_live"), {
+    attendeesCount: 0,
+    updatedAt: new Date(Date.now() - 500),
+  });
+  await assertSucceeds(cancelBatch.commit());
+
+  // Admin can update status to live and delete draft
+  await assertSucceeds(
+    admin.collection("academy_workshops").doc("ws_live").update({
+      status: "live",
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+  await assertSucceeds(admin.collection("academy_workshops").doc("ws_draft").delete());
+});
+
+test("Track access configs: signed-in read, admin-only unrestricted open/close toggle, and strict validation", async () => {
+  const unauth = testEnv.unauthenticatedContext().firestore();
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const admin = testEnv.authenticatedContext(ADMIN_UID, {
+    email: "saad@yem-acad.org",
+    email_verified: true,
+  }).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  const validCreate = {
+    trackId: "dart",
+    unrestricted: true,
+    updatedBy: ADMIN_UID,
+    createdAt: ts,
+    updatedAt: ts,
+  };
+
+  // Unauthenticated cannot read or write
+  await assertFails(unauth.collection("track_access_configs").get());
+  await assertFails(unauth.collection("track_access_configs").doc("dart").set(validCreate));
+
+  // Regular student cannot create or update track access
+  await assertFails(
+    alice.collection("track_access_configs").doc("dart").set({
+      ...validCreate,
+      updatedBy: ALICE_UID,
+    })
+  );
+
+  // Admin cannot create with invalid trackId or future timestamp
+  await assertFails(
+    admin.collection("track_access_configs").doc("unknown_track").set({
+      ...validCreate,
+      trackId: "unknown_track",
+    })
+  );
+  await assertFails(
+    admin.collection("track_access_configs").doc("dart").set({
+      ...validCreate,
+      updatedAt: new Date(Date.now() + 60000),
+    })
+  );
+
+  // Admin opens track without restrictions
+  await assertSucceeds(admin.collection("track_access_configs").doc("dart").set(validCreate));
+
+  // Signed-in students can read and list track access configs
+  await assertSucceeds(alice.collection("track_access_configs").doc("dart").get());
+  await assertSucceeds(alice.collection("track_access_configs").get());
+
+  // Regular student cannot close or modify an existing config
+  await assertFails(
+    alice.collection("track_access_configs").doc("dart").update({
+      unrestricted: false,
+      updatedBy: ALICE_UID,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Admin closes track (re-enables normal restrictions) preserving createdAt
+  await assertSucceeds(
+    admin.collection("track_access_configs").doc("dart").update({
+      unrestricted: false,
+      updatedBy: ADMIN_UID,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Admin cannot mutate immutable createdAt on update
+  await assertFails(
+    admin.collection("track_access_configs").doc("dart").update({
+      unrestricted: true,
+      updatedBy: ADMIN_UID,
+      createdAt: new Date(Date.now() - 300),
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
+  // Admin can delete config; student cannot
+  await assertFails(alice.collection("track_access_configs").doc("dart").delete());
+  await assertSucceeds(admin.collection("track_access_configs").doc("dart").delete());
+});
+
+
+
 
 
 
