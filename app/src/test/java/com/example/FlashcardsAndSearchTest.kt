@@ -9,6 +9,7 @@ import com.example.data.curriculum.FlashcardDeck
 import com.example.data.curriculum.FlashcardRating
 import com.example.data.curriculum.FlashcardReviewState
 import com.example.data.curriculum.FlutterCurriculum
+import com.example.data.curriculum.MultiTrackCurriculum
 import com.example.data.curriculum.SearchResultType
 import com.example.data.curriculum.SpacedRepetitionEngine
 import org.junit.Assert.assertEquals
@@ -19,15 +20,26 @@ import org.junit.Test
 class FlashcardsAndSearchTest {
 
     @Test
-    fun flashcardDeckHasRichUniqueCardsCoveringAllCategoriesAndValidLinkedLessons() {
+    fun flashcardDeckHasRichUniqueCardsCoveringAll8TracksCategoriesAndValidLinkedLessons() {
         val cards = FlashcardDeck.allCards
-        assertEquals(30, cards.size)
+        assertEquals(66, cards.size)
         assertEquals(cards.size, cards.map { it.id }.toSet().size)
 
-        val dartCards = cards.filter { it.track == DiplomaTrack.DART }
-        val flutterCards = cards.filter { it.track == DiplomaTrack.FLUTTER }
-        assertTrue(dartCards.size >= 12)
-        assertTrue(flutterCards.size >= 14)
+        assertTrue(FlashcardDeck.cardsForTrack(DiplomaTrack.DART).size >= 12)
+        assertTrue(FlashcardDeck.cardsForTrack(DiplomaTrack.FLUTTER).size >= 14)
+        assertEquals(8, FlashcardDeck.cardsForTrack(DiplomaTrack.PYTHON).size)
+        assertEquals(8, FlashcardDeck.cardsForTrack(DiplomaTrack.KOTLIN).size)
+        assertEquals(5, FlashcardDeck.cardsForTrack(DiplomaTrack.HTML).size)
+        assertEquals(5, FlashcardDeck.cardsForTrack(DiplomaTrack.CSS).size)
+        assertEquals(5, FlashcardDeck.cardsForTrack(DiplomaTrack.BOOTSTRAP).size)
+        assertEquals(5, FlashcardDeck.cardsForTrack(DiplomaTrack.JAVASCRIPT).size)
+
+        DiplomaTrack.entries.forEach { track ->
+            assertTrue(
+                "Missing flashcards for track ${track.name}",
+                FlashcardDeck.cardsForTrack(track).isNotEmpty()
+            )
+        }
 
         FlashcardCategory.entries.forEach { category ->
             assertTrue(
@@ -36,7 +48,8 @@ class FlashcardsAndSearchTest {
             )
         }
 
-        val allValidLessonIds = (DartCurriculum.allLessons + FlutterCurriculum.allLessons)
+        val allValidLessonIds = DiplomaTrack.entries
+            .flatMap { MultiTrackCurriculum.allLessons(it) }
             .map { it.id }
             .toSet()
 
@@ -165,5 +178,19 @@ class FlashcardsAndSearchTest {
         )
         assertTrue(onlyInterviews.isNotEmpty())
         assertTrue(onlyInterviews.all { it is CurriculumSearchResult.InterviewMatch })
+
+        // New multi-track interview & flashcard search coverage (Python, Kotlin, Bootstrap, JS)
+        val pythonResults = CurriculumSearchEngine.search("asyncio")
+        assertTrue(pythonResults.any { it is CurriculumSearchResult.InterviewMatch && it.question.track == DiplomaTrack.PYTHON })
+        assertTrue(pythonResults.any { it is CurriculumSearchResult.FlashcardMatch && it.card.track == DiplomaTrack.PYTHON })
+        assertTrue(pythonResults.any { it.badgeAr.contains("Python") })
+
+        val kotlinResults = CurriculumSearchEngine.search("StateFlow")
+        assertTrue(kotlinResults.any { it is CurriculumSearchResult.InterviewMatch && it.question.track == DiplomaTrack.KOTLIN })
+        assertTrue(kotlinResults.any { it is CurriculumSearchResult.FlashcardMatch && it.card.track == DiplomaTrack.KOTLIN })
+
+        val bootstrapResults = CurriculumSearchEngine.search("Bootstrap 5")
+        assertTrue(bootstrapResults.any { it is CurriculumSearchResult.InterviewMatch && it.question.track == DiplomaTrack.BOOTSTRAP })
+        assertTrue(bootstrapResults.any { it is CurriculumSearchResult.FlashcardMatch && it.card.track == DiplomaTrack.BOOTSTRAP })
     }
 }

@@ -151,7 +151,7 @@ fun LeaderboardScreen(
                         )
                         Text(
                             text = if (isGuest) {
-                                "منافسة إيجابية بين طلاب دبلوم Rawaj Dart"
+                                "منافسة إيجابية بين طلاب دبلوم رواج كود"
                             } else {
                                 "${rawEntries.size} متعلم نشط في الترتيب العام"
                             },
@@ -350,7 +350,7 @@ private fun GuestLeaderboardInviteCard(
                 )
             }
             Text(
-                text = "نافس زملاءك في دبلوم Rawaj Dart",
+                text = "نافس زملاءك في دبلوم رواج كود",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center

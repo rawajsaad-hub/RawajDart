@@ -218,7 +218,7 @@ object GamificationEngine {
             AchievementBadge(
                 id = "badge_first_step",
                 titleAr = "الانطلاقة الأولى",
-                descriptionAr = "أتممت أول درس تفاعلي في منهج Rawaj Dart.",
+                descriptionAr = "أتممت أول درس تفاعلي في منهج رواج كود.",
                 category = BadgeCategory.FIRST_STEP,
                 requirementAr = "إتمام درس واحد على الأقل",
                 isUnlocked = completedLessons.isNotEmpty()
@@ -273,7 +273,7 @@ object GamificationEngine {
             ),
             AchievementBadge(
                 id = "badge_diploma_graduate",
-                titleAr = "خريج دبلوم Rawaj Dart",
+                titleAr = "خريج دبلوم رواج كود",
                 descriptionAr = "أتممت جميع المستويات الثلاثة والمشروع النهائي لدبلوم Dart وفتحت مسار Flutter.",
                 category = BadgeCategory.DIPLOMA,
                 requirementAr = "إتمام كامل دبلوم Dart",

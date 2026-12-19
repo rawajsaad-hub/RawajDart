@@ -1253,7 +1253,7 @@ class StudentViewModel(
             return
         }
         val profile = (diplomaProfileState.value as? UiState.Success)?.data
-        val studentName = profile?.fullName?.trim()?.takeIf { it.length >= 2 } ?: "طالب Rawaj Dart"
+        val studentName = profile?.fullName?.trim()?.takeIf { it.length >= 2 } ?: "طالب رواج كود"
         val studentUsername = profile?.username?.trim().orEmpty()
         viewModelScope.launch {
             _actionLoading.value = true
@@ -1324,7 +1324,7 @@ class StudentViewModel(
             return
         }
         val profile = (diplomaProfileState.value as? UiState.Success)?.data
-        val studentName = profile?.fullName?.trim()?.takeIf { it.length >= 2 } ?: "طالب Rawaj Dart"
+        val studentName = profile?.fullName?.trim()?.takeIf { it.length >= 2 } ?: "طالب رواج كود"
         val studentUsername = profile?.username?.trim().orEmpty()
         viewModelScope.launch {
             _actionLoading.value = true

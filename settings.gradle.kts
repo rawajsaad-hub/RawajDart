@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Rawaj Dart"
+rootProject.name = "Rawaj Code"
 
 include(":app")

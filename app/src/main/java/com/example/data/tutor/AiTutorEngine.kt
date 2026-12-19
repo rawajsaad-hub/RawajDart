@@ -85,7 +85,7 @@ object AiTutorEngine {
         snapshot: TutorStudentSnapshot,
         lessonContext: TutorLessonContext?
     ): String = buildString {
-        appendLine("أنت \"المعلّم الذكي\" المعتمد في أكاديمية Rawaj Dart لتعليم لغتي Dart وFlutter باللغة العربية.")
+        appendLine("أنت \"المعلّم الذكي\" المعتمد في أكاديمية رواج كود لتعليم البرمجة باللغة العربية.")
         appendLine("قواعد الإجابة:")
         appendLine("1. استخدم لغة عربية فصحى مبسطة وودودة ومباشرة، مع الحفاظ على المصطلحات البرمجية وأسماء الكلاسات والدوال بالإنجليزية.")
         appendLine("2. عند كتابة أي كود Dart أو Flutter، ضعه دائماً داخل كتلة كود بعلامات ```dart ... ``` ليكون قابلاً للنسخ والتشغيل في المختبر.")

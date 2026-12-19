@@ -233,7 +233,7 @@ object AdminAnalyticsEngine {
     }
 
     fun buildExecutiveSummaryText(report: AdminAcademyAnalyticsReport): String = buildString {
-        appendLine("📊 التقرير التنفيذي لأكاديمية Rawaj Dart (${report.generatedDateLabel})")
+        appendLine("📊 التقرير التنفيذي لأكاديمية رواج كود (${report.generatedDateLabel})")
         appendLine("مؤشر صحة الأكاديمية العام: ${report.academyHealthScore}%")
         appendLine("")
         appendLine("👥 الطلاب والتسجيل:")

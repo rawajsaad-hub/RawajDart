@@ -296,7 +296,10 @@ object FlashcardDeck {
             codeHint = "flutter build appbundle --release --obfuscate --split-debug-info=build/symbols",
             linkedLessonId = "fa8"
         )
-    )
+    ) + MultiTrackFlashcards.allCards
+
+    fun cardsForTrack(track: DiplomaTrack): List<StudyFlashcard> =
+        allCards.filter { it.track == track }
 
     fun findById(id: String): StudyFlashcard? = allCards.firstOrNull { it.id == id }
 }

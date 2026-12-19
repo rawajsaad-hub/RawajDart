@@ -197,7 +197,7 @@ fun AcademyWorkshopsScreen(
                                 )
                             }
                             Text(
-                                text = "ورش Rawaj Dart المباشرة",
+                                text = "ورش رواج كود المباشرة",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary

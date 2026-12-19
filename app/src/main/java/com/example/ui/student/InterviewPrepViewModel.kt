@@ -81,8 +81,8 @@ class InterviewPrepViewModel : ViewModel() {
         content {
             text(
                 """
-                أنت كبير مهندسي Flutter و Dart (Staff Mobile Engineer) ومقيّم مقابلات تقنية في أكاديمية Rawaj.
-                مهمتك تقييم إجابات المرشحين لأسئلة مقابلات عمل Dart 3 و Flutter بدقة وإنصاف باللغة العربية الفصحى الواضحة:
+                أنت كبير مهندسي البرمجيات (Staff Software Engineer) ومقيّم مقابلات تقنية في منصة رواج كود (Dart 3، Flutter، Python، Kotlin/Android، وتطوير الويب HTML5/CSS3/Bootstrap 5/JavaScript).
+                مهمتك تقييم إجابات المرشحين لأسئلة المقابلات التقنية بدقة وإنصاف باللغة العربية الفصحى الواضحة:
                 1. قيّم الإجابة على مقياس من 0 إلى 10 بواقعية (لا تعطِ درجة عالية لإجابة سطحية أو خاطئة).
                 2. اذكر نقاط القوة الفعلية في إجابة المرشح، ثم النقاط التقنية الناقصة أو الدقيقة التي يبحث عنها المُقابِل.
                 3. قدّم صياغة محسّنة مختصرة وواثقة تصلح كمثال للإجابة داخل مقابلة عمل حقيقية، مع سؤال متابعة واحد ذكي.
@@ -95,12 +95,12 @@ class InterviewPrepViewModel : ViewModel() {
         content {
             text(
                 """
-                أنت قائد فريق Flutter & Dart (Senior Tech Lead) تجري مقابلة عمل تقنية واقعية وودودة باللغة العربية مع مرشح.
+                أنت قائد فريق هندسي (Senior Tech Lead) في منصة رواج كود، تجري مقابلة عمل تقنية واقعية وودودة باللغة العربية مع مرشح وفق المسار والمستوى المحددين (Dart، Flutter، Python، Kotlin/Android، أو تطوير الويب HTML5/CSS3/Bootstrap 5/JavaScript).
                 قواعد المقابلة الصارمة:
-                1. اطرح سؤالاً تقنياً واحداً فقط في كل رد، واضحاً ومباشراً ومناسباً لمستوى المرشح ومحور المقابلة.
-                2. بعد إجابة المرشح، قدّم تعليقاً سريعاً وموجزاً (سطر أو سطران) حول دقة إجابته، ثم انتقل إما لسؤال متابعة أعمق أو لسؤال جديد في محور مختلف.
+                1. اطرح سؤالاً تقنياً واحداً فقط في كل رد، واضحاً ومباشراً ومناسباً لمستوى المرشح ومحور المقابلة المختار حصراً.
+                2. بعد إجابة المرشح، قدّم تعليقاً سريعاً وموجزاً (سطر أو سطران) حول دقة إجابته، ثم انتقل إما لسؤال متابعة أعمق أو لسؤال جديد في نفس المحور.
                 3. تجنّب الإجابات الطويلة جداً أو كشف كل الإجابة النموذجية أثناء المقابلة؛ حافظ على إيقاع مقابلة عمل حقيقية احترافية.
-                4. استخدم المصطلحات التقنية الإنجليزية الدقيقة (مثل Widget, Element, Isolate, BLoC, Riverpod, Const) داخل الشرح العربي.
+                4. استخدم المصطلحات التقنية الإنجليزية الدقيقة المناسبة للمسار داخل الشرح العربي.
                 """.trimIndent()
             )
         }
@@ -141,7 +141,7 @@ class InterviewPrepViewModel : ViewModel() {
                 ),
                 "actionPlanAr" to Schema.array(
                     items = Schema.string(),
-                    description = "2 to 3 actionable study steps in Dart/Flutter before the real interview"
+                    description = "2 to 3 actionable study steps in the interviewed track before the real interview"
                 )
             )
         )
@@ -259,7 +259,7 @@ class InterviewPrepViewModel : ViewModel() {
         evalJob = viewModelScope.launch {
             _answerEvalState.value = AnswerEvalUiState.Evaluating
             val prompt = buildString {
-                appendLine("قيّم إجابة المرشح التالية لسؤال مقابلة عمل في Dart / Flutter:")
+                appendLine("قيّم إجابة المرشح التالية لسؤال مقابلة عمل في مسار ${question.track.cardTitleEn}:")
                 appendLine("المستوى: ${question.level.labelAr} • المحور: ${question.category.labelAr}")
                 appendLine("السؤال: ${question.questionAr}")
                 appendLine("النقاط المرجعية الأساسية التي يبحث عنها المُقابِل:")
@@ -483,7 +483,7 @@ class InterviewPrepViewModel : ViewModel() {
         }
 
         val reportPrompt = buildString {
-            appendLine("أنت مقيّم توظيف تقني لـ Flutter و Dart. حلّل نص المقابلة التجريبية التالية وأصدر تقرير الجاهزية النهائي:")
+            appendLine("أنت مقيّم توظيف تقني في منصة رواج كود. حلّل نص المقابلة التجريبية التالية وأصدر تقرير الجاهزية النهائي:")
             appendLine("مستوى الوظيفة المستهدف: ${current.level.labelAr}")
             appendLine("محور المقابلة: ${current.focus.labelAr}")
             appendLine()

@@ -89,7 +89,7 @@ object AcademyNotificationsEngine {
                         category = NotificationCategory.ADMIN_FEEDBACK,
                         urgency = NotificationUrgency.HIGH,
                         badgeAr = "اعتماد رسمي",
-                        titleAr = "تم اعتماد تسجيلك في دبلوم Rawaj Dart ✓",
+                        titleAr = "تم اعتماد تسجيلك في دبلوم رواج كود ✓",
                         bodyAr = "مرحباً ${diplomaProfile.fullName}! حسابك مفعل باسم المستخدم (${diplomaProfile.username}). يمكنك الآن استعراض بطاقتك الجامعية الموثقة وملفك الأكاديمي.",
                         actionLabelAr = if (diplomaProfile.username.isNotBlank()) "عرض بطاقة الطالب" else "فتح بوابة الدبلوم",
                         actionTarget = if (diplomaProfile.username.isNotBlank()) {
@@ -286,7 +286,7 @@ object AcademyNotificationsEngine {
                 category = NotificationCategory.STUDY_STREAK,
                 urgency = NotificationUrgency.NORMAL,
                 badgeAr = "تحدي اليوم ⚡",
-                titleAr = "تحدي Rawaj Dart اليومي بانتظارك",
+                titleAr = "تحدي رواج كود اليومي بانتظارك",
                 bodyAr = "اختبر مهارتك في البرمجة واكسب نقاط XP إضافية لرفع ترتيبك في لوحة المتصدرين.",
                 actionLabelAr = "افتح تحدي اليوم",
                 actionTarget = NotificationActionTarget.OpenDailyChallenges

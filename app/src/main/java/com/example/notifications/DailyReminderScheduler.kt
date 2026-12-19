@@ -228,12 +228,12 @@ object DailyReminderScheduler {
                 bodyAr = "تحدي Dart اليومي بانتظارك! أتمم التحدي أو درساً اليوم لتحافظ على سلسلتك وتكسب XP إضافياً.$flashcardsSuffix"
             )
             !isActiveToday -> ReminderNotificationCopy(
-                titleAr = "تحدي Rawaj Dart اليومي جاهز ⚡",
+                titleAr = "تحدي رواج كود اليومي جاهز ⚡",
                 bodyAr = "ابدأ سلسلة تعلم جديدة اليوم بحل التحدي البرمجي أو توليد تحدٍ مخصص بالذكاء الاصطناعي.$flashcardsSuffix"
             )
             !isTodayChallengeSolved -> ReminderNotificationCopy(
                 titleAr = "أحسنت على نشاطك اليوم! جرّب تحدي اليوم 🎯",
-                bodyAr = "سلسلتك محمية اليوم ✓ — أضف +50 XP إضافية بحل التحدي اليومي في Rawaj Dart.$flashcardsSuffix"
+                bodyAr = "سلسلتك محمية اليوم ✓ — أضف +50 XP إضافية بحل التحدي اليومي في رواج كود.$flashcardsSuffix"
             )
             flashcardsAlertEnabled && dueFlashcardsCount > 0 -> ReminderNotificationCopy(
                 titleAr = "لديك $dueFlashcardsCount بطاقة مراجعة مستحقة 🧠",
@@ -286,7 +286,7 @@ object DailyReminderScheduler {
 
     fun postTestNotification(context: Context, effectiveStreakDays: Int): Boolean {
         val copy = ReminderNotificationCopy(
-            titleAr = "تذكير Rawaj Dart التجريبي 🔥",
+            titleAr = "تذكير رواج كود التجريبي 🔥",
             bodyAr = if (effectiveStreakDays > 0) {
                 "التنبيهات مفعّلة بنجاح! سنذكّرك يومياً للحفاظ على سلسلتك ($effectiveStreakDays يوم) وإتمام تحدي Dart."
             } else {

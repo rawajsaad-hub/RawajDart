@@ -161,8 +161,14 @@ object StudentIdCardEngine {
     }
 
     fun credentialLabelForTrackCode(trackCode: String): String = when (trackCode.uppercase(Locale.ROOT)) {
-        "FLUTTER" -> "شهادة دبلوم Flutter الرسمية"
         "DART" -> "شهادة دبلوم Dart الرسمية"
+        "FLUTTER" -> "شهادة دبلوم Flutter الرسمية"
+        "HTML" -> "شهادة دبلوم HTML5 الرسمية"
+        "CSS" -> "شهادة دبلوم CSS3 الرسمية"
+        "BOOTSTRAP" -> "شهادة دبلوم Bootstrap 5 الرسمية"
+        "JAVASCRIPT" -> "شهادة دبلوم JavaScript الرسمية"
+        "KOTLIN" -> "شهادة دبلوم Kotlin الرسمية"
+        "PYTHON" -> "شهادة دبلوم Python الرسمية"
         "TRANSCRIPT" -> "كشف الدرجات الأكاديمي الرسمي"
         else -> "وثيقة أكاديمية معتمدة ($trackCode)"
     }

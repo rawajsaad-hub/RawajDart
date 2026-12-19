@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -112,6 +113,7 @@ fun WebProgrammingCabinScreen(
     passedLevelQuizzes: Set<String>,
     unrestrictedTrackIds: Set<String> = emptySet(),
     onOpenTrack: (DiplomaTrack) -> Unit,
+    onOpenWebLivePreview: () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -230,6 +232,96 @@ fun WebProgrammingCabinScreen(
                         recommendedTrack = recommendedNextTrack,
                         onContinueRecommended = { onOpenTrack(recommendedNextTrack) }
                     )
+                }
+
+                // Live HTML / CSS / Bootstrap / JS Preview Lab Banner
+                item(key = "web_live_preview_lab_card") {
+                    Card(
+                        onClick = onOpenWebLivePreview,
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.2.dp, Color(0xFF7952B3).copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("web_cabin_open_live_preview_card")
+                    ) {
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            val compact = maxWidth < 380.dp
+                            val info: @Composable () -> Unit = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = Color(0xFF7952B3).copy(alpha = 0.14f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Visibility,
+                                            contentDescription = "مختبر المعاينة الحية",
+                                            tint = Color(0xFF7952B3),
+                                            modifier = Modifier
+                                                .padding(10.dp)
+                                                .size(24.dp)
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "مختبر المعاينة الحية للويب (Live Preview)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "اكتب HTML و CSS و Bootstrap 5 و JavaScript وشاهد التصميم يعمل فوراً!",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            val btn: @Composable (Modifier) -> Unit = { mod ->
+                                Button(
+                                    onClick = onOpenWebLivePreview,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF7952B3),
+                                        contentColor = Color.White
+                                    ),
+                                    modifier = mod
+                                        .heightIn(min = 48.dp)
+                                        .testTag("web_cabin_open_live_preview_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("افتح المختبر")
+                                }
+                            }
+                            if (compact) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    info()
+                                    btn(Modifier.fillMaxWidth())
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) { info() }
+                                    btn(Modifier)
+                                }
+                            }
+                        }
+                    }
                 }
 
                 item {

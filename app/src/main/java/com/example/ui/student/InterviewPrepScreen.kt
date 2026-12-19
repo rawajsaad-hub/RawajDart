@@ -117,6 +117,7 @@ fun InterviewPrepScreen(
     val mockState by interviewViewModel.mockState.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Question Bank, 1 = AI Mock Interview
+    var selectedTrack by remember { mutableStateOf<DiplomaTrack?>(null) }
     var selectedLevel by remember { mutableStateOf<InterviewLevel?>(null) }
     var selectedCategory by remember { mutableStateOf<InterviewCategory?>(null) }
     var activeQuestion by remember(initialQuestionId) {
@@ -131,9 +132,10 @@ fun InterviewPrepScreen(
         val scores = progress.bestScoresByQuestionId.values
         if (scores.isEmpty()) null else (scores.sum().toFloat() / scores.size)
     }
-    val filteredQuestions = remember(selectedLevel, selectedCategory) {
+    val filteredQuestions = remember(selectedTrack, selectedLevel, selectedCategory) {
         InterviewQuestionBank.allQuestions.filter { q ->
-            (selectedLevel == null || q.level == selectedLevel) &&
+            (selectedTrack == null || q.track == selectedTrack) &&
+                (selectedLevel == null || q.level == selectedLevel) &&
                 (selectedCategory == null || q.category == selectedCategory)
         }
     }
@@ -151,7 +153,7 @@ fun InterviewPrepScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "بنك أسئلة Dart & Flutter ومقابلات AI التفاعلية",
+                            text = "بنك أسئلة جميع المسارات ومقابلات AI التفاعلية",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -225,6 +227,40 @@ fun InterviewPrepScreen(
                         )
                     }
 
+                    // Track Filter Row (All 8 Diplomas)
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = selectedTrack == null,
+                                onClick = { selectedTrack = null },
+                                label = { Text("كل المسارات ($totalQuestions)") },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("interview_filter_track_all")
+                            )
+                            DiplomaTrack.entries.forEach { track ->
+                                val trackCount = remember(track) {
+                                    InterviewQuestionBank.questionsForTrack(track).size
+                                }
+                                FilterChip(
+                                    selected = selectedTrack == track,
+                                    onClick = {
+                                        selectedTrack = if (selectedTrack == track) null else track
+                                    },
+                                    label = { Text("${track.cardTitleEn} ($trackCount)") },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("interview_filter_track_${track.id}")
+                                )
+                            }
+                        }
+                    }
+
                     // Level Filter Row
                     item {
                         Row(
@@ -287,19 +323,62 @@ fun InterviewPrepScreen(
                         }
                     }
 
-                    // Question Cards
-                    items(filteredQuestions, key = { it.id }) { question ->
-                        val isMastered = question.id in progress.masteredQuestionIds
-                        val bestScore = progress.bestScoresByQuestionId[question.id]
-                        InterviewQuestionCard(
-                            question = question,
-                            isMastered = isMastered,
-                            bestScore = bestScore,
-                            onClick = {
-                                interviewViewModel.resetAnswerEvaluation()
-                                activeQuestion = question
+                    // Question Cards or Empty Filter State
+                    if (filteredQuestions.isEmpty()) {
+                        item {
+                            Card(
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = "لا توجد أسئلة مطابقة للفلتر الحالي",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "جرّب إلغاء أحد الفلاتر أو عرض جميع أسئلة المسارات.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            selectedTrack = null
+                                            selectedLevel = null
+                                            selectedCategory = null
+                                        },
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("interview_reset_filters_button")
+                                    ) {
+                                        Text("عرض جميع الأسئلة")
+                                    }
+                                }
                             }
-                        )
+                        }
+                    } else {
+                        items(filteredQuestions, key = { it.id }) { question ->
+                            val isMastered = question.id in progress.masteredQuestionIds
+                            val bestScore = progress.bestScoresByQuestionId[question.id]
+                            InterviewQuestionCard(
+                                question = question,
+                                isMastered = isMastered,
+                                bestScore = bestScore,
+                                onClick = {
+                                    interviewViewModel.resetAnswerEvaluation()
+                                    activeQuestion = question
+                                }
+                            )
+                        }
                     }
 
                     item { Spacer(Modifier.height(16.dp)) }
@@ -472,7 +551,7 @@ private fun InterviewQuestionCard(
                     contentColor = levelColor
                 )
                 StatusBadge(
-                    text = if (question.track == DiplomaTrack.FLUTTER) "Flutter" else "Dart",
+                    text = question.track.cardTitleEn,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.primary
                 )
@@ -557,6 +636,11 @@ private fun InterviewQuestionPracticeSheet(
                         text = question.level.labelAr,
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.primary
+                    )
+                    StatusBadge(
+                        text = question.track.cardTitleEn,
+                        containerColor = RawajCyanContainer,
+                        contentColor = RawajCyan
                     )
                     if (bestScore != null) {
                         StatusBadge(

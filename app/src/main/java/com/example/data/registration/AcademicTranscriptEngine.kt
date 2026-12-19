@@ -144,7 +144,7 @@ object AcademicTranscriptEngine {
         return AcademicTranscriptReport(
             transcriptSerial = transcriptSerial,
             issueDateLabel = issueDateLabel,
-            studentNameAr = profile?.fullName?.ifBlank { "طالب أكاديمية Rawaj Dart" } ?: "زائر أكاديمية Rawaj Dart",
+            studentNameAr = profile?.fullName?.ifBlank { "طالب أكاديمية رواج كود" } ?: "زائر أكاديمية رواج كود",
             studentNameEn = profile?.fullNameEn.orEmpty(),
             username = cleanUsername,
             email = profile?.email.orEmpty(),
@@ -183,7 +183,7 @@ object AcademicTranscriptEngine {
     }
 
     fun buildPortfolioCvSummary(report: AcademicTranscriptReport): String = buildString {
-        appendLine("🎓 ملف التطوير الأكاديمي — أكاديمية Rawaj Dart")
+        appendLine("🎓 ملف التطوير الأكاديمي — أكاديمية رواج كود")
         appendLine("الاسم: ${report.studentNameAr}${if (report.studentNameEn.isNotBlank()) " (${report.studentNameEn})" else ""}")
         appendLine("المعرّف الأكاديمي: ${report.username} | التخصص: ${report.specialization}")
         appendLine("التقدير العام: ${report.honorStandingAr} (${report.overallPercent}%) • الجاهزية المهنية: ${report.overallReadinessPercent}%")

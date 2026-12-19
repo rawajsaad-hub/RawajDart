@@ -208,7 +208,7 @@ object StudentRosterExporter {
 
     fun buildShareableAnalyticsSummary(summary: RosterAnalyticsSummary): String {
         return buildString {
-            appendLine("📊 تقرير تسجيلات دبلوم Rawaj Dart")
+            appendLine("📊 تقرير تسجيلات دبلوم رواج كود")
             appendLine("• إجمالي الطلبات: ${summary.totalRegistrations}")
             appendLine("• المقبولون (غير مكرر): ${summary.acceptedCount} (مفعل: ${summary.approvedCount} | قيد المراجعة: ${summary.pendingCount})")
             appendLine("• الطلبات المكررة: ${summary.duplicateCount} (${summary.duplicateRatePercent}%)")

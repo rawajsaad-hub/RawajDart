@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -43,6 +45,7 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -88,10 +91,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.curriculum.DartCurriculum
+import com.example.data.curriculum.DiplomaTrack
 import com.example.data.curriculum.FlutterCurriculum
 import com.example.data.curriculum.GamificationSummary
 import com.example.data.firebase.GoogleSignInButton
@@ -100,9 +105,12 @@ import com.example.data.local.AppThemeMode
 import com.example.data.model.ApprovalStatus
 import com.example.data.model.DiplomaStudent
 import com.example.data.model.UiState
+import com.example.data.registration.DiplomaCertificateSummary
 import com.example.data.registration.DiplomaSpecialization
 import com.example.data.registration.RegistrationEngine
 import com.example.notifications.DailyReminderSettings
+import com.example.ui.components.AppAssetImage
+import com.example.ui.components.assetImagePath
 import com.example.ui.components.ApprovalStatusBadge
 import com.example.ui.components.DailyReminderSettingsCard
 import com.example.ui.components.StatusBadge
@@ -152,6 +160,10 @@ fun DiplomaPortalScreen(
     onOpenLeaderboard: () -> Unit = {},
     onOpenCertificate: () -> Unit,
     onOpenFlutterCertificate: () -> Unit = {},
+    allCertificateSummaries: List<DiplomaCertificateSummary> = emptyList(),
+    onOpenCertificateForTrack: (DiplomaTrack) -> Unit = { track ->
+        if (track == DiplomaTrack.FLUTTER) onOpenFlutterCertificate() else onOpenCertificate()
+    },
     onOpenStudentIdCard: () -> Unit = {},
     onOpenPortfolio: () -> Unit = {},
     onOpenAdminPortal: () -> Unit,
@@ -175,6 +187,15 @@ fun DiplomaPortalScreen(
             if (isGuest) {
                 item {
                     GuestDiplomaInviteCard(onAuthError = onAuthError)
+                }
+                if (allCertificateSummaries.isNotEmpty()) {
+                    item(key = "guest_all_diplomas_certificates_hub") {
+                        AllDiplomasCertificatesCard(
+                            summaries = allCertificateSummaries,
+                            isRegisteredStudent = false,
+                            onOpenCertificate = onOpenCertificateForTrack
+                        )
+                    }
                 }
             } else {
                 when (diplomaProfileState) {
@@ -227,26 +248,36 @@ fun DiplomaPortalScreen(
                                     onFeedbackMessage = onFeedbackMessage
                                 )
                             }
-                            item {
-                                DiplomaCertificateSummaryCard(
-                                    profile = profile,
-                                    completedLessonsCount = completedLessonsCount,
-                                    totalLessonsCount = totalLessonsCount,
-                                    completedProjectsCount = completedProjectsCount,
-                                    isCurriculumCompleted = isCurriculumCompleted,
-                                    onOpenCertificate = onOpenCertificate
-                                )
-                            }
-                            item {
-                                FlutterDiplomaCertificateSummaryCard(
-                                    profile = profile,
-                                    isFlutterUnlocked = isFlutterUnlocked,
-                                    completedLessonsCount = flutterCompletedLessonsCount,
-                                    totalLessonsCount = flutterTotalLessonsCount,
-                                    completedProjectsCount = flutterCompletedProjectsCount,
-                                    isFlutterCompleted = isFlutterDiplomaCompleted,
-                                    onOpenCertificate = onOpenFlutterCertificate
-                                )
+                            if (allCertificateSummaries.isNotEmpty()) {
+                                item(key = "all_diplomas_certificates_hub") {
+                                    AllDiplomasCertificatesCard(
+                                        summaries = allCertificateSummaries,
+                                        isRegisteredStudent = true,
+                                        onOpenCertificate = onOpenCertificateForTrack
+                                    )
+                                }
+                            } else {
+                                item {
+                                    DiplomaCertificateSummaryCard(
+                                        profile = profile,
+                                        completedLessonsCount = completedLessonsCount,
+                                        totalLessonsCount = totalLessonsCount,
+                                        completedProjectsCount = completedProjectsCount,
+                                        isCurriculumCompleted = isCurriculumCompleted,
+                                        onOpenCertificate = onOpenCertificate
+                                    )
+                                }
+                                item {
+                                    FlutterDiplomaCertificateSummaryCard(
+                                        profile = profile,
+                                        isFlutterUnlocked = isFlutterUnlocked,
+                                        completedLessonsCount = flutterCompletedLessonsCount,
+                                        totalLessonsCount = flutterTotalLessonsCount,
+                                        completedProjectsCount = flutterCompletedProjectsCount,
+                                        isFlutterCompleted = isFlutterDiplomaCompleted,
+                                        onOpenCertificate = onOpenFlutterCertificate
+                                    )
+                                }
                             }
                         }
 
@@ -479,14 +510,14 @@ private fun GuestDiplomaInviteCard(onAuthError: (String) -> Unit) {
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_diploma_crest_1797067336855),
-                contentDescription = "شعار دبلوم Rawaj Dart",
+                contentDescription = "شعار دبلوم رواج كود",
                 modifier = Modifier
                     .size(96.dp)
                     .clip(RoundedCornerShape(22.dp)),
                 contentScale = ContentScale.Crop
             )
             Text(
-                text = "التسجيل في دبلوم Rawaj Dart",
+                text = "التسجيل في دبلوم رواج كود",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -901,7 +932,7 @@ private fun DiplomaAccountStatusCard(
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                text = "حسابك مفعل ومعتمد في دبلوم Rawaj Dart! يمكنك حفظ ونشر مشاريعك في المعرض العام.",
+                                text = "حسابك مفعل ومعتمد في دبلوم رواج كود! يمكنك حفظ ونشر مشاريعك في المعرض العام.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RawajSuccess
                             )
@@ -925,7 +956,7 @@ private fun DiplomaAccountStatusCard(
 
             // Unique username & acceptance confirmation card (for non-duplicate accepted students)
             if (!isDuplicate && profile.statusEnum != ApprovalStatus.REJECTED && profile.username.isNotBlank()) {
-                val specLabel = profile.specialization.ifBlank { "دبلوم Rawaj Dart" }
+                val specLabel = profile.specialization.ifBlank { "دبلوم رواج كود" }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
@@ -1294,6 +1325,185 @@ private fun FlutterDiplomaCertificateSummaryCard(
                 Text(
                     text = if (isReady) "عرض ومشاركة شهادة Flutter" else "معاينة شهادة دبلوم Flutter"
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllDiplomasCertificatesCard(
+    summaries: List<DiplomaCertificateSummary>,
+    isRegisteredStudent: Boolean,
+    onOpenCertificate: (DiplomaTrack) -> Unit
+) {
+    val earnedCount = remember(summaries, isRegisteredStudent) {
+        if (!isRegisteredStudent) 0 else summaries.count { it.isOfficialCertified }
+    }
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.2.dp, RawajGold.copy(alpha = 0.5f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("all_diplomas_certificates_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = RawajGold.copy(alpha = 0.16f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.WorkspacePremium,
+                        contentDescription = null,
+                        tint = RawajGold,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "الشهادات الرقمية لجميع الدبلومات",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "شهادة تخرج مستقلة برمز QR لكل دبلوم • $earnedCount من ${summaries.size} معتمدة",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (earnedCount > 0) RawajSuccess else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                summaries.forEach { summary ->
+                    val accent = Color(summary.accentColorHex)
+                    val isEarned = isRegisteredStudent && summary.isOfficialCertified
+                    Surface(
+                        onClick = { onOpenCertificate(summary.track) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isEarned) {
+                            RawajSuccessContainer.copy(alpha = 0.45f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (isEarned) RawajSuccess.copy(alpha = 0.55f) else accent.copy(alpha = 0.25f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("portal_certificate_row_${summary.track.id}")
+                    ) {
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            val narrow = maxWidth < 340.dp
+                            val infoRow: @Composable () -> Unit = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = Color.White,
+                                        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        AppAssetImage(
+                                            assetPath = summary.track.assetImagePath(),
+                                            contentDescription = summary.track.shortTitleAr,
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(4.dp)
+                                        )
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = summary.track.shortTitleAr,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (isEarned) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Verified,
+                                                    contentDescription = "شهادة معتمدة",
+                                                    tint = RawajSuccess,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = if (isEarned) {
+                                                "معتمدة وجاهزة • ${summary.certificateSerial}"
+                                            } else {
+                                                "${summary.completedLessonsCount}/${summary.totalLessonsCount} درس • ${summary.completedProjectsCount}/${summary.totalProjectsCount} مشاريع (${summary.progressPercent}%)"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isEarned) RawajSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            val actionPill: @Composable () -> Unit = {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isEarned) RawajSuccess else accent.copy(alpha = 0.14f)
+                                ) {
+                                    Text(
+                                        text = if (isEarned) "عرض ومشاركة" else "معاينة",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isEarned) Color.White else accent,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+
+                            if (narrow) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    infoRow()
+                                    Box(modifier = Modifier.align(Alignment.End)) {
+                                        actionPill()
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        infoRow()
+                                    }
+                                    actionPill()
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

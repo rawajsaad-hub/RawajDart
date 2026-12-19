@@ -408,10 +408,13 @@ void main() {
             commonMistakeAr = "رفع ملف .env أو keystore إلى مستودع Git أو بناء الإصدار بدون split-debug-info مما يجعل تقارير Crashlytics غير مقروءة.",
             followUpQuestionAr = "ما الفرق بين --dart-define وملف .env مقروء كـ Asset من ناحية الأمان والأداء؟"
         )
-    )
+    ) + MultiTrackInterviewQuestions.allQuestions
 
     fun questionsForLevel(level: InterviewLevel): List<InterviewQuestion> =
         allQuestions.filter { it.level == level }
+
+    fun questionsForTrack(track: DiplomaTrack): List<InterviewQuestion> =
+        allQuestions.filter { it.track == track }
 
     fun findById(id: String): InterviewQuestion? =
         allQuestions.firstOrNull { it.id == id }

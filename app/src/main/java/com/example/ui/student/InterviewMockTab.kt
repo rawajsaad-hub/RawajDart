@@ -198,7 +198,7 @@ private fun MockInterviewSetupView(
                             color = Color.White
                         )
                         Text(
-                            text = "يتقمص الذكاء الاصطناعي دور قائد فريق Flutter (Tech Lead) ليطرح عليك أسئلة متدرجة ومتابعات ذكية حسب إجاباتك، ثم يصدر تقريراً شاملاً لجاهزيتك الوظيفية.",
+                            text = "يتقمص الذكاء الاصطناعي دور قائد فريق هندسي (Tech Lead) ليطرح عليك أسئلة متدرجة في المسار الذي تختاره (Dart، Flutter، Python، Kotlin، والويب) ثم يصدر تقريراً شاملاً لجاهزيتك الوظيفية.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.90f)
                         )

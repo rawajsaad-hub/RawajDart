@@ -180,7 +180,7 @@ fun ProjectsBoardScreen(
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Image(
                             painter = painterResource(id = R.drawable.img_projects_banner_1797067336954),
-                            contentDescription = "لوحة مشاريع طلاب Rawaj Dart",
+                            contentDescription = "لوحة مشاريع طلاب رواج كود",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(140.dp),
@@ -680,7 +680,7 @@ private fun CreateProjectDialog(
         mutableStateOf(
             prefillCode?.takeIf { it.isNotBlank() }
                 ?: prefillSpec?.starterCode
-                ?: "void main() {\n  print('مشروعي في Rawaj Dart');\n}"
+                ?: "void main() {\n  print('مشروعي في رواج كود');\n}"
         )
     }
     var repoUrl by remember { mutableStateOf("") }

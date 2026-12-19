@@ -176,7 +176,7 @@ fun AdminUnauthenticatedScreen(
                         )
                     }
                     Text(
-                        text = "تسجيل دخول إدارة Rawaj Dart",
+                        text = "تسجيل دخول إدارة رواج كود",
                         style = MaterialTheme.typography.headlineSmall,
                         color = AdminPrimary
                     )
@@ -372,7 +372,7 @@ fun AdminDashboardScreen(
                 title = {
                     Column {
                         Text(
-                            text = "إدارة Rawaj Dart المستقلة",
+                            text = "إدارة رواج كود المستقلة",
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1039,7 +1039,7 @@ fun AdminDashboardScreen(
                                                 student = student,
                                                 onInspectCodes = { inspectCodesTarget = student },
                                                 onSendConfirmationEmail = {
-                                                    val specLabel = student.specialization.ifBlank { "دبلوم Rawaj Dart" }
+                                                    val specLabel = student.specialization.ifBlank { "دبلوم رواج كود" }
                                                     val subject = RegistrationEngine.buildConfirmationEmailSubject()
                                                     val body = RegistrationEngine.buildConfirmationEmailPlainBody(
                                                         fullName = student.fullName,

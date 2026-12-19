@@ -5,6 +5,7 @@ import com.example.data.curriculum.InterviewAnswerEvaluation
 import com.example.data.curriculum.InterviewCategory
 import com.example.data.curriculum.InterviewLevel
 import com.example.data.curriculum.InterviewQuestionBank
+import com.example.data.curriculum.MockInterviewFocus
 import com.example.data.curriculum.MockInterviewReport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,20 +16,39 @@ import org.junit.Test
 class InterviewPrepTest {
 
     @Test
-    fun interviewQuestionBank_has24CuratedQuestionsAcrossAllLevelsAndCategories() {
+    fun interviewQuestionBank_has48CuratedQuestionsAcrossAll8TracksLevelsAndCategories() {
         val all = InterviewQuestionBank.allQuestions
-        assertEquals(24, all.size)
-        assertEquals(24, all.map { it.id }.toSet().size)
+        assertEquals(48, all.size)
+        assertEquals(48, all.map { it.id }.toSet().size)
 
-        assertEquals(8, InterviewQuestionBank.questionsForLevel(InterviewLevel.JUNIOR).size)
-        assertEquals(8, InterviewQuestionBank.questionsForLevel(InterviewLevel.MID).size)
-        assertEquals(8, InterviewQuestionBank.questionsForLevel(InterviewLevel.SENIOR).size)
+        assertEquals(16, InterviewQuestionBank.questionsForLevel(InterviewLevel.JUNIOR).size)
+        assertEquals(16, InterviewQuestionBank.questionsForLevel(InterviewLevel.MID).size)
+        assertEquals(16, InterviewQuestionBank.questionsForLevel(InterviewLevel.SENIOR).size)
 
-        assertTrue(all.any { it.track == DiplomaTrack.DART })
-        assertTrue(all.any { it.track == DiplomaTrack.FLUTTER })
+        DiplomaTrack.entries.forEach { track ->
+            assertTrue(
+                "Track $track should have interview questions",
+                InterviewQuestionBank.questionsForTrack(track).isNotEmpty()
+            )
+        }
+        assertEquals(6, InterviewQuestionBank.questionsForTrack(DiplomaTrack.PYTHON).size)
+        assertEquals(6, InterviewQuestionBank.questionsForTrack(DiplomaTrack.KOTLIN).size)
+        assertEquals(3, InterviewQuestionBank.questionsForTrack(DiplomaTrack.HTML).size)
+        assertEquals(3, InterviewQuestionBank.questionsForTrack(DiplomaTrack.CSS).size)
+        assertEquals(3, InterviewQuestionBank.questionsForTrack(DiplomaTrack.BOOTSTRAP).size)
+        assertEquals(3, InterviewQuestionBank.questionsForTrack(DiplomaTrack.JAVASCRIPT).size)
+
         InterviewCategory.entries.forEach { cat ->
             assertTrue("Category $cat should have questions", all.any { it.category == cat })
         }
+
+        assertTrue(MockInterviewFocus.entries.containsAll(listOf(
+            MockInterviewFocus.BOTH,
+            MockInterviewFocus.PYTHON,
+            MockInterviewFocus.KOTLIN,
+            MockInterviewFocus.WEB,
+            MockInterviewFocus.ALL_TRACKS
+        )))
 
         all.forEach { q ->
             assertTrue(q.questionAr.isNotBlank())
@@ -40,6 +60,10 @@ class InterviewPrepTest {
         }
         assertNotNull(InterviewQuestionBank.findById("iq_j1"))
         assertNotNull(InterviewQuestionBank.findById("iq_s8"))
+        assertNotNull(InterviewQuestionBank.findById("iq_py1"))
+        assertNotNull(InterviewQuestionBank.findById("iq_kt3"))
+        assertNotNull(InterviewQuestionBank.findById("iq_web7"))
+        assertNotNull(InterviewQuestionBank.findById("iq_web12"))
     }
 
     @Test

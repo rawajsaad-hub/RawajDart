@@ -199,7 +199,7 @@ object StudyAnalyticsEngine {
             "متوسط تقييم AI في المقابلات: ${"%.1f".format(it)} / 10\n"
         } ?: ""
         return buildString {
-            appendLine("📊 تقرير التقدم الدراسي — Rawaj Dart & Flutter")
+            appendLine("📊 تقرير التقدم الدراسي — رواج كود")
             appendLine("────────────────────────")
             appendLine("• الجاهزية الشاملة: ${summary.overallReadinessPercent}% (${summary.readinessTierAr})")
             appendLine("• وقت التعلم المنجز: ${formatStudyDurationAr(summary.estimatedStudyMinutesCompleted)}")

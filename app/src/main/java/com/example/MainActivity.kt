@@ -84,6 +84,7 @@ import com.example.data.curriculum.LeaderboardRankingEngine
 import com.example.data.curriculum.LeaderboardSortMode
 import com.example.data.curriculum.LevelAssessmentQuiz
 import com.example.data.curriculum.LevelId
+import com.example.data.curriculum.LiveLabMode
 import com.example.data.curriculum.MultiTrackCurriculum
 import com.example.data.curriculum.PracticalProjectSpec
 import com.example.data.curriculum.SpacedRepetitionEngine
@@ -100,6 +101,7 @@ import com.example.data.model.ApprovalStatus
 import com.example.data.model.SavedCodeCategory
 import com.example.data.model.UiState
 import com.example.data.registration.AcademicTranscriptEngine
+import com.example.data.registration.DiplomaCertificateEngine
 import com.example.data.tutor.TutorLessonContext
 import com.example.data.tutor.TutorStudentSnapshot
 import com.example.notifications.AcademyNotificationsEngine
@@ -119,6 +121,7 @@ import com.example.ui.student.DiplomaCertificateScreen
 import com.example.ui.student.DiplomaPortalScreen
 import com.example.ui.student.DiplomaTrackHubScreen
 import com.example.ui.student.ProgrammingSymbolsCabinScreen
+import com.example.ui.student.WebAndPythonPreviewLabScreen
 import com.example.ui.student.WebProgrammingCabinScreen
 import com.example.ui.student.StudentIdCardScreen
 import com.example.ui.student.StudentPortfolioScreen
@@ -265,6 +268,8 @@ private fun RawajMainScaffold(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showWebProgrammingCabin by remember { mutableStateOf(false) }
     var showProgrammingSymbolsCabin by remember { mutableStateOf(false) }
+    var activeLiveLabMode by remember { mutableStateOf<LiveLabMode?>(null) }
+    var activeLiveLabTemplateId by remember { mutableStateOf<String?>(null) }
     var activeDiplomaHubTrack by remember { mutableStateOf<DiplomaTrack?>(null) }
     var activeLevel by remember { mutableStateOf<LevelId?>(null) }
     var activeLevelTrack by remember { mutableStateOf(DiplomaTrack.DART) }
@@ -439,6 +444,19 @@ private fun RawajMainScaffold(
             lessonsByLevel = lessonsByLevel,
             levelProjects = DartCurriculum.levelProjects,
             capstoneId = DartCurriculum.diplomaCapstone.id
+        )
+    }
+    val allCertificateSummaries = remember(
+        completedLessons,
+        completedProjects,
+        diplomaProfile,
+        lessonsByLevel
+    ) {
+        DiplomaCertificateEngine.buildAllTrackSummaries(
+            completedLessons = completedLessons,
+            completedProjects = completedProjects,
+            diplomaProfile = diplomaProfile,
+            liveDartLessons = lessonsByLevel
         )
     }
     val isFlutterDiplomaUnlocked = remember(completedLessons, completedProjects, lessonsByLevel) {
@@ -652,26 +670,31 @@ private fun RawajMainScaffold(
         return
     }
 
-    // Sub-screen: Digital Diploma Certificate (Dart or Flutter)
-    if (activeCertificateTrack != null && diplomaProfile != null) {
+    // Sub-screen: Digital Diploma Certificates (All 8 Platform Diplomas)
+    if (activeCertificateTrack != null) {
         val certTrack = activeCertificateTrack!!
-        val isFlutterCert = certTrack == DiplomaTrack.FLUTTER
-        val issueDate = remember(diplomaProfile.updatedAt) {
+        val issueDate = remember(diplomaProfile?.updatedAt) {
             SimpleDateFormat("yyyy/MM/dd", Locale.US).format(
-                diplomaProfile.updatedAt?.toDate() ?: Date()
+                diplomaProfile?.updatedAt?.toDate() ?: Date()
             )
         }
+        val studentDisplayName = diplomaProfile?.fullName?.trim()?.ifBlank { null } ?: "طالب رواج كود"
+        val studentDisplayUsername = diplomaProfile?.username?.trim()?.ifBlank { null } ?: "student"
         DiplomaCertificateScreen(
-            studentName = diplomaProfile.fullName,
-            username = diplomaProfile.username,
-            certificateSerial = "${if (isFlutterCert) "RF" else "RD"}-${diplomaProfile.userId.take(8).uppercase(Locale.US)}",
-            completedLessonsCount = if (isFlutterCert) flutterDoneLessonsCount else doneLessonsCount,
-            totalLessonsCount = if (isFlutterCert) flutterTotalLessonsCount else allLessonsCount,
-            completedProjectsCount = if (isFlutterCert) flutterCompletedProjectsCount else dartCompletedProjectsCount,
-            isAdminApproved = diplomaProfile.statusEnum == ApprovalStatus.APPROVED,
-            isCurriculumCompleted = if (isFlutterCert) isFlutterCurriculumCompleted else isCurriculumCompleted,
+            studentName = studentDisplayName,
+            username = studentDisplayUsername,
+            isRegisteredStudent = diplomaProfile != null,
+            allTrackSummaries = allCertificateSummaries,
+            selectedTrack = certTrack,
             issueDateLabel = issueDate,
-            track = certTrack,
+            onSelectTrack = { activeCertificateTrack = it },
+            onOpenDiplomaPortal = {
+                activeCertificateTrack = null
+                activeDiplomaHubTrack = null
+                showWebProgrammingCabin = false
+                showProgrammingSymbolsCabin = false
+                selectedTab = 2
+            },
             onBack = { activeCertificateTrack = null }
         )
         return
@@ -722,6 +745,19 @@ private fun RawajMainScaffold(
         return
     }
 
+    // Sub-screen: Live Web Preview (HTML/CSS/Bootstrap/JS) & Interactive Python Lab
+    activeLiveLabMode?.let { mode ->
+        WebAndPythonPreviewLabScreen(
+            initialMode = mode,
+            initialWebTemplateId = activeLiveLabTemplateId,
+            onBack = {
+                activeLiveLabMode = null
+                activeLiveLabTemplateId = null
+            }
+        )
+        return
+    }
+
     // Sub-screen: Free Dart Sandbox launched with AI Tutor code snippet (returns to AI Tutor on Back)
     if (showDartSandbox && sandboxPrefillCode != null) {
         val sandboxEntryId = remember {
@@ -740,6 +776,10 @@ private fun RawajMainScaffold(
                     lastOutput = output,
                     syncCloud = syncCloud
                 )
+            },
+            onOpenWebAndPythonLab = { mode ->
+                activeLiveLabTemplateId = null
+                activeLiveLabMode = mode
             },
             onBack = {
                 showDartSandbox = false
@@ -883,9 +923,7 @@ private fun RawajMainScaffold(
             onRateCard = viewModel::rateFlashcard,
             onResetReviews = viewModel::resetFlashcardReviews,
             onOpenLinkedLesson = { lessonId ->
-                val lesson = lessonsByLevel.values.asSequence().flatten()
-                    .firstOrNull { it.id == lessonId }
-                    ?: FlutterCurriculum.findLesson(lessonId)
+                val lesson = MultiTrackCurriculum.findLesson(lessonId, lessonsByLevel)
                 if (lesson != null) {
                     activeLesson = lesson
                 } else {
@@ -1132,6 +1170,10 @@ private fun RawajMainScaffold(
                     syncCloud = syncCloud
                 )
             },
+            onOpenWebAndPythonLab = { mode ->
+                activeLiveLabTemplateId = null
+                activeLiveLabMode = mode
+            },
             onBack = { showDartSandbox = false }
         )
         return
@@ -1240,6 +1282,16 @@ private fun RawajMainScaffold(
                 showProgrammingSymbolsCabin = false
                 selectedTab = 1
             },
+            onOpenCertificate = { activeCertificateTrack = track },
+            onOpenLiveLab = { mode ->
+                activeLiveLabTemplateId = when (track) {
+                    DiplomaTrack.BOOTSTRAP -> "bs_navbar_grid"
+                    DiplomaTrack.CSS -> "hero_landing"
+                    DiplomaTrack.JAVASCRIPT -> "js_todo"
+                    else -> "bs_card"
+                }
+                activeLiveLabMode = mode
+            },
             isAdmin = isCurrentUserAdmin,
             isTrackUnrestricted = track.id in unrestrictedTrackIds,
             adminToggleLoading = actionLoading,
@@ -1257,6 +1309,10 @@ private fun RawajMainScaffold(
             passedLevelQuizzes = passedLevelQuizzes,
             unrestrictedTrackIds = unrestrictedTrackIds,
             onOpenTrack = { track -> activeDiplomaHubTrack = track },
+            onOpenWebLivePreview = {
+                activeLiveLabTemplateId = "bs_card"
+                activeLiveLabMode = LiveLabMode.WEB_LIVE
+            },
             onBack = { showWebProgrammingCabin = false }
         )
         return
@@ -1670,6 +1726,8 @@ private fun RawajMainScaffold(
                     onOpenLeaderboard = { showLeaderboardScreen = true },
                     onOpenCertificate = { activeCertificateTrack = DiplomaTrack.DART },
                     onOpenFlutterCertificate = { activeCertificateTrack = DiplomaTrack.FLUTTER },
+                    allCertificateSummaries = allCertificateSummaries,
+                    onOpenCertificateForTrack = { activeCertificateTrack = it },
                     onOpenStudentIdCard = { showStudentIdCard = true },
                     onOpenPortfolio = { showStudentPortfolio = true },
                     onOpenAdminPortal = onOpenAdminPortal

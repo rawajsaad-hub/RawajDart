@@ -7,7 +7,11 @@ enum class FlashcardCategory(val id: String, val labelAr: String) {
     ASYNC_CONCURRENCY("async_concurrency", "التزامن والـ Streams"),
     WIDGETS_LAYOUT("widgets_layout", "الـ Widgets والتخطيط"),
     STATE_ARCH("state_arch", "الحالة والمعمارية"),
-    PERF_RELEASE("perf_release", "الأداء والنشر")
+    PERF_RELEASE("perf_release", "الأداء والنشر"),
+    WEB_UI("web_ui", "HTML5 و CSS3 و Bootstrap"),
+    JS_DOM("js_dom", "JavaScript و DOM"),
+    KOTLIN_COROUTINES("kotlin_coroutines", "Kotlin و Coroutines"),
+    PYTHON_CORE("python_core", "Python وهياكل البيانات")
 }
 
 enum class FlashcardRating(val id: String, val labelAr: String) {

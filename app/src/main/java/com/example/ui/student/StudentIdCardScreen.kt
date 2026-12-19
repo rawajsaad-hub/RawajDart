@@ -125,7 +125,7 @@ fun StudentIdCardScreen(
 
     val qrPayload = remember(profile) { StudentIdCardEngine.buildQrPayload(profile) }
     val qrMatrix = remember(qrPayload) { StudentIdQrCodec.encodeQrMatrix(qrPayload) }
-    val specLabel = profile.specialization.trim().ifBlank { "دبلوم البرمجة Rawaj Dart" }
+    val specLabel = profile.specialization.trim().ifBlank { "دبلوم البرمجة رواج كود" }
     val specCode = profile.specializationCode.trim().ifBlank {
         RegistrationEngine.getSpecializationPrefix(specLabel)
     }
@@ -669,7 +669,7 @@ private fun renderStudentIdCardBitmap(
     }
 
     // Specialization & Status
-    val specLabel = profile.specialization.trim().ifBlank { "دبلوم البرمجة Rawaj Dart" }
+    val specLabel = profile.specialization.trim().ifBlank { "دبلوم البرمجة رواج كود" }
     val specCode = profile.specializationCode.trim().ifBlank {
         RegistrationEngine.getSpecializationPrefix(specLabel)
     }

@@ -43,7 +43,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -82,6 +85,7 @@ import com.example.data.curriculum.DartLesson
 import com.example.data.curriculum.DiplomaTrack
 import com.example.data.curriculum.LevelAssessmentQuiz
 import com.example.data.curriculum.LevelId
+import com.example.data.curriculum.LiveLabMode
 import com.example.data.curriculum.MultiTrackCurriculum
 import com.example.data.curriculum.PracticalProjectSpec
 import com.example.ui.components.AppAssetImage
@@ -125,6 +129,8 @@ fun DiplomaTrackHubScreen(
     onOpenDartSandbox: () -> Unit,
     onOpenFlutterCheatSheet: () -> Unit,
     onOpenProjectsBoard: () -> Unit,
+    onOpenCertificate: () -> Unit = {},
+    onOpenLiveLab: (LiveLabMode) -> Unit = {},
     isAdmin: Boolean = false,
     isTrackUnrestricted: Boolean = false,
     adminToggleLoading: Boolean = false,
@@ -604,6 +610,32 @@ fun DiplomaTrackHubScreen(
                                 onClick = onOpenFlutterCheatSheet,
                                 modifier = Modifier.weight(1f)
                             )
+                        } else if (track == DiplomaTrack.HTML ||
+                            track == DiplomaTrack.CSS ||
+                            track == DiplomaTrack.BOOTSTRAP ||
+                            track == DiplomaTrack.JAVASCRIPT
+                        ) {
+                            TrackToolChipCard(
+                                title = "معاينة الويب الحية",
+                                subtitle = "جرّب ${track.cardTitleEn} فوراً",
+                                icon = Icons.Default.Visibility,
+                                tint = accent,
+                                onClick = { onOpenLiveLab(LiveLabMode.WEB_LIVE) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("diploma_hub_live_web_lab_${track.id}")
+                            )
+                        } else if (track == DiplomaTrack.PYTHON) {
+                            TrackToolChipCard(
+                                title = "مختبر بايثون الحي",
+                                subtitle = "شغّل Python فوراً",
+                                icon = Icons.Default.Terminal,
+                                tint = accent,
+                                onClick = { onOpenLiveLab(LiveLabMode.PYTHON_LAB) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("diploma_hub_live_python_lab")
+                            )
                         } else {
                             TrackToolChipCard(
                                 title = "اسأل المعلّم الذكي",
@@ -715,6 +747,117 @@ fun DiplomaTrackHubScreen(
                                     repeat(columns - rowItems.size) {
                                         Spacer(Modifier.weight(1f))
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3b. Independent Digital Certificate Card for this Diploma Track
+                item(key = "track_certificate_banner_${track.id}") {
+                    val isTrackCompleted = doneLessons >= totalLessons &&
+                        totalLessons > 0 &&
+                        doneProjects >= trackProjectIds.size
+                    Card(
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isTrackCompleted) {
+                                RawajSuccessContainer.copy(alpha = 0.55f)
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            }
+                        ),
+                        border = BorderStroke(
+                            1.2.dp,
+                            if (isTrackCompleted) RawajSuccess else RawajGold.copy(alpha = 0.55f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("diploma_hub_certificate_card_${track.id}")
+                    ) {
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            val compact = maxWidth < 400.dp
+                            val headerContent: @Composable () -> Unit = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = if (isTrackCompleted) RawajSuccess.copy(alpha = 0.16f) else accent.copy(alpha = 0.14f)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isTrackCompleted) Icons.Default.Verified else Icons.Default.WorkspacePremium,
+                                            contentDescription = "شهادة ${track.shortTitleAr}",
+                                            tint = if (isTrackCompleted) RawajSuccess else RawajGold,
+                                            modifier = Modifier
+                                                .padding(10.dp)
+                                                .size(24.dp)
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "شهادة ${track.shortTitleAr} الرقمية (QR)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = if (isTrackCompleted) {
+                                                "أتممت كامل المسار! شهادتك الرقمية جاهزة للعرض والمشاركة."
+                                            } else {
+                                                "التقدم للشهادة: $doneLessons/$totalLessons درس • $doneProjects/${trackProjectIds.size} مشاريع ($progressPercent%)"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (isTrackCompleted) RawajSuccess else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            val ctaButton: @Composable (Modifier) -> Unit = { btnMod ->
+                                Button(
+                                    onClick = onOpenCertificate,
+                                    modifier = btnMod
+                                        .height(48.dp)
+                                        .testTag("diploma_hub_open_certificate_${track.id}"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (isTrackCompleted) RawajSuccess else accent,
+                                        contentColor = Color.White
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.WorkspacePremium,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (isTrackCompleted) "عرض الشهادة" else "معاينة الشهادة")
+                                }
+                            }
+
+                            if (compact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    headerContent()
+                                    ctaButton(Modifier.fillMaxWidth())
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        headerContent()
+                                    }
+                                    ctaButton(Modifier)
                                 }
                             }
                         }

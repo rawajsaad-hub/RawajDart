@@ -1054,7 +1054,7 @@ class RawajRepository(
         var docPath = "support_tickets/new"
         return try {
             val uid = requireUserId()
-            val cleanName = studentName.trim().ifBlank { "طالب Rawaj Dart" }.take(100)
+            val cleanName = studentName.trim().ifBlank { "طالب رواج كود" }.take(100)
             val cleanUsername = studentUsername.trim().take(40)
             val cleanSubject = subject.trim()
             val cleanMessage = message.trim()
@@ -1209,8 +1209,8 @@ class RawajRepository(
         return try {
             val uid = requireUserId()
             require(workshopId.isNotBlank()) { "معرف الورشة غير صالح" }
-            val cleanName = studentName.trim().ifBlank { "طالب Rawaj Dart" }.take(100)
-            val safeName = if (cleanName.length < 2) "طالب Rawaj Dart" else cleanName
+            val cleanName = studentName.trim().ifBlank { "طالب رواج كود" }.take(100)
+            val safeName = if (cleanName.length < 2) "طالب رواج كود" else cleanName
             val cleanUsername = studentUsername.trim().take(40)
 
             val workshopRef = db.collection("academy_workshops").document(workshopId)

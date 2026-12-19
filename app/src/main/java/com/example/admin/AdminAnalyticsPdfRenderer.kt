@@ -78,7 +78,7 @@ object AdminAnalyticsPdfRenderer {
             typeface = cairoRegular
             textAlign = Paint.Align.RIGHT
         }
-        canvas.drawText("أكاديمية Rawaj Dart — التقرير التنفيذي وتحليلات الأداء", PAGE_WIDTH - 46f, 62f, titlePaint)
+        canvas.drawText("أكاديمية رواج كود — التقرير التنفيذي وتحليلات الأداء", PAGE_WIDTH - 46f, 62f, titlePaint)
         canvas.drawText("Admin Executive Analytics & Operations Report", PAGE_WIDTH - 46f, 82f, subPaint)
         canvas.drawText(
             "تاريخ التقرير: ${report.generatedDateLabel}   •   مؤشر صحة الأكاديمية: ${report.academyHealthScore}%",
@@ -242,7 +242,7 @@ object AdminAnalyticsPdfRenderer {
             textAlign = Paint.Align.CENTER
         }
         canvas.drawText(
-            "صدر تلقائياً من بوابة إدارة Rawaj Dart المستقلة • ${report.generatedDateLabel}",
+            "صدر تلقائياً من بوابة إدارة رواج كود المستقلة • ${report.generatedDateLabel}",
             PAGE_WIDTH / 2f,
             PAGE_HEIGHT - 28f,
             footerPaint

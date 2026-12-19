@@ -449,7 +449,7 @@ fun MoreMenuBottomSheet(
                                 subtitle = if (masteredInterviewCount > 0) {
                                     "أتقنت $masteredInterviewCount من ${InterviewQuestionBank.allQuestions.size} سؤال • مقابلة AI تفاعلية"
                                 } else {
-                                    "بنك ${InterviewQuestionBank.allQuestions.size} سؤال Dart & Flutter مع محاكاة مقابلة AI"
+                                    "بنك ${InterviewQuestionBank.allQuestions.size} سؤال لجميع المسارات مع محاكاة مقابلة AI"
                                 },
                                 icon = Icons.Default.WorkOutline,
                                 iconContainerColor = RawajCyanContainer,
@@ -464,9 +464,9 @@ fun MoreMenuBottomSheet(
                             MoreMenuRowItem(
                                 title = "بطاقات المراجعة السريعة (Flashcards)",
                                 subtitle = if (dueFlashcardsCount > 0) {
-                                    "$dueFlashcardsCount بطاقة مستحقة اليوم • التكرار المتباعد الذكي"
+                                    "$dueFlashcardsCount بطاقة مستحقة اليوم • التكرار المتباعد لجميع المسارات"
                                 } else {
-                                    "أتممت مراجعة اليوم ✓ • ${FlashcardDeck.allCards.size} بطاقة Dart & Flutter"
+                                    "أتممت مراجعة اليوم ✓ • ${FlashcardDeck.allCards.size} بطاقة لكل المسارات"
                                 },
                                 icon = Icons.Default.Style,
                                 iconContainerColor = RawajPlum.copy(alpha = 0.14f),
@@ -697,6 +697,12 @@ fun MoreMenuBottomSheet(
                             )
                         }
                     }
+                }
+
+                item {
+                    com.example.ui.components.RawajContactChannelsCard(
+                        testTagPrefix = "more_contact"
+                    )
                 }
 
                 item { Spacer(Modifier.height(12.dp)) }

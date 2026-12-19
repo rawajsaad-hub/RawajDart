@@ -233,7 +233,7 @@ class AdminAnalyticsEngineTest {
             generatedDateLabel = "2026/12/18"
         )
         val summary = AdminAnalyticsEngine.buildExecutiveSummaryText(report)
-        assertTrue(summary.contains("Rawaj Dart"))
+        assertTrue(summary.contains("رواج كود"))
         assertTrue(summary.contains("2026/12/18"))
         assertTrue(summary.contains("${report.academyHealthScore}%"))
     }

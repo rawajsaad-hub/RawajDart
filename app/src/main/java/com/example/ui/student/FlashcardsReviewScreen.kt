@@ -159,7 +159,7 @@ fun FlashcardsReviewScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "التكرار المتباعد الذكي لمفاهيم Dart 3 و Flutter",
+                            text = "التكرار المتباعد الذكي لمفاهيم جميع مسارات رواج كود",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -274,28 +274,22 @@ fun FlashcardsReviewScreen(
                                 .heightIn(min = 48.dp)
                                 .testTag("fc_filter_due")
                         )
-                        FilterChip(
-                            selected = trackFilter == DiplomaTrack.DART,
-                            onClick = {
-                                trackFilter = if (trackFilter == DiplomaTrack.DART) null else DiplomaTrack.DART
-                                pinnedCardId = null
-                            },
-                            label = { Text("Dart 3") },
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("fc_filter_dart")
-                        )
-                        FilterChip(
-                            selected = trackFilter == DiplomaTrack.FLUTTER,
-                            onClick = {
-                                trackFilter = if (trackFilter == DiplomaTrack.FLUTTER) null else DiplomaTrack.FLUTTER
-                                pinnedCardId = null
-                            },
-                            label = { Text("Flutter") },
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("fc_filter_flutter")
-                        )
+                        DiplomaTrack.entries.forEach { track ->
+                            val trackCount = remember(track) {
+                                FlashcardDeck.cardsForTrack(track).size
+                            }
+                            FilterChip(
+                                selected = trackFilter == track,
+                                onClick = {
+                                    trackFilter = if (trackFilter == track) null else track
+                                    pinnedCardId = null
+                                },
+                                label = { Text("${track.cardTitleEn} ($trackCount)") },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("fc_filter_${track.id}")
+                            )
+                        }
                     }
                 }
 
@@ -620,7 +614,7 @@ private fun FlippableFlashcardStage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StatusBadge(
-                    text = if (card.track == DiplomaTrack.FLUTTER) "Flutter" else "Dart 3",
+                    text = card.track.cardTitleEn,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.primary
                 )
@@ -784,7 +778,7 @@ private fun FlashcardBrowseRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StatusBadge(
-                    text = if (card.track == DiplomaTrack.FLUTTER) "Flutter" else "Dart",
+                    text = card.track.cardTitleEn,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.primary
                 )

@@ -187,7 +187,7 @@ fun RawajAppHeader(
                         verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         Text(
-                            text = "Rawaj Dart",
+                            text = "رواج كود",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White,

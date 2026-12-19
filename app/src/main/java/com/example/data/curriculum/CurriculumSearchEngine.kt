@@ -31,7 +31,7 @@ sealed interface CurriculumSearchResult {
         }
         override val titleAr: String = lesson.title
         override val subtitleAr: String = lesson.subtitle
-        override val badgeAr: String = "${if (lesson.track == DiplomaTrack.FLUTTER) "Flutter" else "Dart"} • ${lesson.levelId.titleAr}"
+        override val badgeAr: String = "${lesson.track.cardTitleEn} • ${lesson.levelId.titleAr}"
     }
 
     data class InterviewMatch(
@@ -43,7 +43,7 @@ sealed interface CurriculumSearchResult {
         override val type: SearchResultType = SearchResultType.INTERVIEW
         override val titleAr: String = question.questionAr
         override val subtitleAr: String = question.category.labelAr
-        override val badgeAr: String = "مقابلة • ${question.level.labelAr}"
+        override val badgeAr: String = "مقابلة ${question.track.cardTitleEn} • ${question.level.labelAr}"
     }
 
     data class FlashcardMatch(
@@ -55,7 +55,7 @@ sealed interface CurriculumSearchResult {
         override val type: SearchResultType = SearchResultType.FLASHCARD
         override val titleAr: String = card.frontPromptAr
         override val subtitleAr: String = card.category.labelAr
-        override val badgeAr: String = "بطاقة • ${if (card.track == DiplomaTrack.FLUTTER) "Flutter" else "Dart"}"
+        override val badgeAr: String = "بطاقة • ${card.track.cardTitleEn}"
     }
 
     data class CheatSheetMatch(
@@ -79,7 +79,7 @@ sealed interface CurriculumSearchResult {
         override val type: SearchResultType = SearchResultType.NOTE
         override val titleAr: String = note.lessonTitleAr
         override val subtitleAr: String = if (note.isPinned) "ملاحظة مثبتة" else "ملاحظة شخصية"
-        override val badgeAr: String = "ملاحظتي • ${if (note.track == DiplomaTrack.FLUTTER) "Flutter" else "Dart"}"
+        override val badgeAr: String = "ملاحظتي • ${note.track.cardTitleEn}"
     }
 }
 

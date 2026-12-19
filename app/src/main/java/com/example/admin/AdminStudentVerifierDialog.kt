@@ -314,7 +314,7 @@ fun AdminStudentVerifierDialog(
                                         putExtra(Intent.EXTRA_STREAM, uri)
                                         putExtra(
                                             Intent.EXTRA_SUBJECT,
-                                            "كشف درجات الطالب ${student.fullName} — Rawaj Dart"
+                                            "كشف درجات الطالب ${student.fullName} — رواج كود"
                                         )
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }

@@ -145,7 +145,7 @@ fun StudentSupportScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "تواصل مباشر مع إدارة ومدربي Rawaj Dart",
+                            text = "تواصل مباشر مع إدارة ومدربي رواج كود",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -177,11 +177,13 @@ fun StudentSupportScreen(
             contentAlignment = Alignment.TopCenter
         ) {
             if (isGuest) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
                         .padding(20.dp),
-                    contentAlignment = Alignment.Center
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
                 ) {
                     Card(
                         modifier = Modifier
@@ -228,6 +230,11 @@ fun StudentSupportScreen(
                             )
                         }
                     }
+
+                    com.example.ui.components.RawajContactChannelsCard(
+                        modifier = Modifier.widthIn(max = 520.dp),
+                        testTagPrefix = "support_guest_contact"
+                    )
                 }
             } else {
                 LazyColumn(
@@ -238,6 +245,13 @@ fun StudentSupportScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    // Direct Contact Icons Card (Email + Management & Customer Service WhatsApp)
+                    item {
+                        com.example.ui.components.RawajContactChannelsCard(
+                            testTagPrefix = "support_contact"
+                        )
+                    }
+
                     // Hero Banner with live counters + Create Ticket CTA
                     item {
                         Card(
@@ -601,7 +615,7 @@ private fun StudentTicketCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "رد إدارة Rawaj Dart الرسمي",
+                                text = "رد إدارة رواج كود الرسمي",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = RawajSuccess

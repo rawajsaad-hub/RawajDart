@@ -3,9 +3,9 @@ package com.example.data.curriculum
 import org.json.JSONObject
 
 enum class InterviewLevel(val id: String, val labelAr: String, val subtitleAr: String) {
-    JUNIOR("junior", "مبتدئ (Junior)", "أساسيات اللغة والـ Widgets وإدارة الحالة المحلية"),
-    MID("mid", "متوسط (Mid-Level)", "إدارة الحالة المتقدمة، الشبكات، التوجيه والتجاوب"),
-    SENIOR("senior", "متقدم (Senior)", "المعمارية النظيفة، الأداء 120fps، المنصات الأصلية والأمان");
+    JUNIOR("junior", "مبتدئ (Junior)", "أساسيات اللغة، التراكيب، الواجهات والتطبيق العملي السليم"),
+    MID("mid", "متوسط (Mid-Level)", "التزامن، إدارة الحالة، الشبكات، الـ DOM والهيكلة المنظمة"),
+    SENIOR("senior", "متقدم (Senior)", "المعمارية النظيفة، الأداء العالي، قابلية التوسع والأمان");
 
     companion object {
         fun fromId(raw: String?): InterviewLevel =
@@ -17,13 +17,20 @@ enum class InterviewCategory(val id: String, val labelAr: String) {
     DART_CORE("dart_core", "أساسيات Dart 3"),
     FLUTTER_UI("flutter_ui", "واجهات وأداء Flutter"),
     STATE_ARCH("state_arch", "إدارة الحالة والمعمارية"),
-    SYSTEM_RELEASE("system_release", "الشبكات والأمان والنشر")
+    SYSTEM_RELEASE("system_release", "الشبكات والأمان والنشر"),
+    PYTHON_BACKEND("python_backend", "Python والبيانات والـ APIs"),
+    KOTLIN_ANDROID("kotlin_android", "Kotlin وأندرويد"),
+    WEB_FRONTEND("web_frontend", "الويب (HTML/CSS/BS/JS)")
 }
 
 enum class MockInterviewFocus(val id: String, val labelAr: String) {
     BOTH("both", "شامل (Dart & Flutter)"),
     FLUTTER("flutter", "Flutter فقط"),
-    DART("dart", "Dart فقط")
+    DART("dart", "Dart فقط"),
+    PYTHON("python", "Python والبيانات"),
+    KOTLIN("kotlin", "Kotlin وأندرويد"),
+    WEB("web", "تطوير الويب (HTML/CSS/BS/JS)"),
+    ALL_TRACKS("all_tracks", "شامل (كل المسارات)")
 }
 
 data class InterviewQuestion(

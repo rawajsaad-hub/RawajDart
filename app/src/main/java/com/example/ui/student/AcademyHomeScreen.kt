@@ -536,6 +536,13 @@ fun AcademyHomeScreen(
                 }
             }
 
+            // 4. Direct Contact Icons Card (Email + Management & Customer Service WhatsApp)
+            item {
+                com.example.ui.components.RawajContactChannelsCard(
+                    testTagPrefix = "home_contact"
+                )
+            }
+
             item { Spacer(Modifier.height(10.dp)) }
         }
     }

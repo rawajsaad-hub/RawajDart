@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +36,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -63,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.curriculum.CodeEvaluationResult
 import com.example.data.curriculum.DartPracticeEvaluator
+import com.example.data.curriculum.LiveLabMode
 import com.example.data.local.SavedStudentCode
 import com.example.ui.components.DartAiReviewerSheet
 import com.example.ui.components.DartCodePracticeEditor
@@ -79,7 +82,7 @@ private data class SandboxTemplate(
 private val sandboxTemplates = listOf(
     SandboxTemplate(
         titleAr = "برنامج ترحيب",
-        code = "void main() {\n  final academy = 'Rawaj Dart';\n  print('أهلاً بك في مختبر \$academy الحر!');\n}"
+        code = "void main() {\n  final academy = 'رواج كود';\n  print('أهلاً بك في مختبر \$academy الحر!');\n}"
     ),
     SandboxTemplate(
         titleAr = "قوائم و Map",
@@ -105,6 +108,7 @@ fun DartSandboxScreen(
     savedCode: SavedStudentCode? = null,
     initialCodeOverride: String? = null,
     onSaveCodeDraft: (code: String, passed: Boolean, output: String, syncCloud: Boolean) -> Unit = { _, _, _, _ -> },
+    onOpenWebAndPythonLab: (LiveLabMode) -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -224,6 +228,63 @@ fun DartSandboxScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                item(key = "sandbox_web_python_switcher") {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "هل تريد معاينة صفحات الويب أو تشغيل بايثون؟",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilledTonalButton(
+                                    onClick = { onOpenWebAndPythonLab(LiveLabMode.WEB_LIVE) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("sandbox_switch_to_web_live"),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Visibility,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("معاينة الويب الحية")
+                                }
+                                OutlinedButton(
+                                    onClick = { onOpenWebAndPythonLab(LiveLabMode.PYTHON_LAB) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("sandbox_switch_to_python_lab"),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Terminal,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("مختبر بايثون")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item {
                     Card(
                         shape = RoundedCornerShape(20.dp),

@@ -84,7 +84,7 @@ object AcademicTranscriptPdfRenderer {
             typeface = cairoBold
             textAlign = Paint.Align.RIGHT
         }
-        canvas.drawText("أكاديمية Rawaj Dart — كشف الدرجات والأداء الأكاديمي", PAGE_WIDTH - 46f, 64f, headerTitlePaint)
+        canvas.drawText("أكاديمية رواج كود — كشف الدرجات والأداء الأكاديمي", PAGE_WIDTH - 46f, 64f, headerTitlePaint)
 
         val headerSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#F5D08A")
@@ -280,7 +280,7 @@ object AcademicTranscriptPdfRenderer {
 
         canvas.drawText("ختم التحقق الرقمي (QR Verification Seal)", PAGE_WIDTH - 44f, footerTop + 30f, sectionHeadingPaint)
         canvas.drawText(
-            "امسح الرمز عبر بوابة إدارة Rawaj Dart للتحقق الفوري من صحة الكشف وحالة القيد.",
+            "امسح الرمز عبر بوابة إدارة رواج كود للتحقق الفوري من صحة الكشف وحالة القيد.",
             PAGE_WIDTH - 44f,
             footerTop + 52f,
             bodyPaint
